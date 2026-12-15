@@ -22,6 +22,15 @@ const DEFAULTS = [
     portions: [['Toast', '2 slices'], ['Peanut butter', '1 tbsp (15–16 g)'], ['Egg', '1'], ['— or yogurt instead of the egg', '1 small cup']],
     tips: ['Level the tablespoon of peanut butter rather than heaping it.'] },
 
+  { id: 'b-hummus', cat: 'breakfast', icon: 'hummus', kcal: '430–470', name: 'Hummus, bread & olive oil', alt: 'حمص + خبز + زيت زيتون',
+    summary: '150 g hummus + 60 g bread + 1 tsp olive oil',
+    portions: [['Hummus', '150 g'], ['Arabic bread', '60 g'], ['Olive oil', '1 tsp'], ['Vegetables', 'As you like']],
+    tips: ['Calories depend on the hummus recipe.'] },
+  { id: 'b-pesto', cat: 'breakfast', icon: 'cheese', kcal: '380–450', name: 'Circassian cheese, pesto & bread', alt: 'جبنة شركسية + بيستو + خبز',
+    summary: '50 g cheese + 15 g pesto + 60 g bread',
+    portions: [['Circassian cheese', '50 g'], ['Pesto', '15 g'], ['Arabic bread', '60 g'], ['Vegetables', 'As you like']],
+    tips: ['Calories depend on the cheese and pesto recipes.'] },
+
   /* ---------- Lunch ---------- */
   { id: 'l-maqluba', kcal: '600–750', cat: 'lunch', icon: 'maqluba', name: 'مقلوبة', alt: 'Maqluba',
     summary: '120 g rice + 120–150 g chicken or meat + vegetables',

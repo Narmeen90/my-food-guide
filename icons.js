@@ -25,6 +25,7 @@ const ICONS = {
   mahashi: '<rect class="s" x="9" y="16" width="40" height="15" rx="7.5"/><rect class="s" x="15" y="35" width="40" height="15" rx="7.5"/><path d="M49 23h5M15 42h-5"/><circle cx="16" cy="23.5" r="3"/><circle cx="48" cy="42.5" r="3"/>',
   chicken: '<path class="s" d="M42 10c10 0 15 13 8 20L39 41 25 27l6-9c2-5 6-8 11-8z"/><path d="M26 39l-8 8"/><circle cx="14" cy="47" r="4"/><circle cx="18" cy="51" r="4"/>',
   sandwich: '<path class="s" d="M8 40L32 17l24 23z"/><path d="M8 40h48v7H8z"/><path d="M14 35c8 3 28 3 36 0"/>',
+  hummus: '<path class="s" d="M8 32h48c0 12-11 20-24 20S8 44 8 32z"/><path d="M18 30c2-7 26-7 28 0M24 29c2-4 14-4 16 0"/><circle cx="31" cy="24" r="2"/><circle cx="36" cy="25" r="2"/><circle cx="27" cy="26" r="1.6"/>',
   labneh: '<path class="s" d="M9 32h46c0 12-10 20-23 20S9 44 9 32z"/><path d="M22 27c1-6 19-6 20 0-3 3-11 3-12 0"/><circle cx="44" cy="18" r="3"/><circle cx="20" cy="18" r="2.5"/>',
   leftovers: '<rect class="s" x="10" y="26" width="44" height="25" rx="7"/><path d="M7 26h50"/><path d="M21 20h22v6H21z"/>',
   fruit: '<path class="s" d="M32 22c-10-6-22 2-20 14 2 14 12 20 20 16 8 4 18-2 20-16 2-12-10-20-20-14z"/><path d="M32 22c0-6 2-10 6-12M35 17c4-4 10-4 12 0-4 4-10 4-12 0z"/>',
