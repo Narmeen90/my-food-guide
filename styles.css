@@ -180,3 +180,4 @@ legend{font-weight:600;font-size:14px;color:var(--muted);margin-bottom:6px;paddi
 .full{flex:1 1 100%}.btn svg{width:22px;height:22px}
 .search.pk{margin:14px 0 16px;box-shadow:none}
 .panel h3+.cards{margin-top:0}
+.knote{margin:-8px 0 0;color:var(--sage-d);font-size:13px;background:var(--sage-l);border-radius:12px;padding:8px 12px}

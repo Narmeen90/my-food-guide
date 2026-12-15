@@ -177,6 +177,72 @@ function openQuick(slot) {
   <div class="acts"><button class="btn pri" type="submit">Add</button><button class="btn ghost" type="button" data-close>Cancel</button></div></form>`);
 }
 
+/* ---------- Calories from ingredient amounts (approximate) ---------- */
+const NUTR = [
+  [/peanut|فول سوداني/, { g: 6, tbsp: 95, tsp: 32 }],
+  [/olive oil|oil|زيت/, { g: 9, tbsp: 120, tsp: 40, ml: 8 }],
+  [/ghee|butter|سمن|زبدة/, { g: 9, tbsp: 115, tsp: 38 }],
+  [/pesto|بيستو/, { g: 4.5, tbsp: 70, tsp: 23 }],
+  [/hummus|حمص/, { g: 1.7, tbsp: 27 }],
+  [/labneh|لبنة/, { g: 1.7, tbsp: 50 }],
+  [/jameed|جميد/, { ml: 1.3, g: 1.3 }],
+  [/cheese|جبن/, { g: 2.8, slice: 60 }],
+  [/mayo|مايونيز/, { g: 7, tsp: 35, tbsp: 100 }],
+  [/nut|almond|pine|مكسرات|لوز|صنوبر/, { g: 6, tbsp: 50 }],
+  [/chocolate|شوكولا/, { g: 5.4, count: 35 }],
+  [/egg(?!plant)|بيض/, { count: 75 }],
+  [/yogh?urt|لبن|زبادي/, { g: 0.65, cup: 100, count: 100 }],
+  [/tuna|تونا/, { g: 1.1, count: 100 }],
+  [/fish|salmon|سمك/, { g: 1.5 }],
+  [/kofta|كفتة|minced|مفروم/, { g: 2.5 }],
+  [/(meat|lamb|لحم).*(chicken|دجاج)|(chicken|دجاج).*(meat|lamb|لحم)/, { g: 2.0 }],
+  [/lamb|meat|beef|لحم/, { g: 2.3 }],
+  [/chicken|دجاج/, { g: 1.75 }],
+  [/rice|رز/, { g: 1.3, cup: 200 }],
+  [/potato|بطاط/, { g: 0.9 }],
+  [/stuffed|zucchini|كوسا|محشي/, { count: 90, piece: 90 }],
+  [/vine|ورق/, { count: 35, roll: 35 }],
+  [/toast|توست/, { slice: 80, count: 80, g: 2.7 }],
+  [/bread|خبز|شراك|shrak/, { g: 2.7, slice: 80, count: 160 }],
+  [/sugar|syrup|honey|سكر|عسل/, { tsp: 16, tbsp: 48, g: 4 }]
+];
+const UNIT = { slices: 'slice', pieces: 'piece', rolls: 'roll', cups: 'cup' };
+function parseAmt(s) {
+  s = String(s || '').toLowerCase().replace(/(\d)\s*½/g, '$1.5').replace(/½/g, '0.5');
+  let m = s.match(/\((?:about\s*)?([\d.]+)(?:\s*[–-]\s*([\d.]+))?\s*(g|ml)\)/);
+  if (!m) m = s.match(/([\d.]+)(?:\s*[–-]\s*([\d.]+))?\s*(g|ml|tbsp|tsp|slices?|pieces?|rolls?|cups?)?(?![a-z])/);
+  if (!m) return null;
+  const u = m[3] || 'count';
+  return { lo: +m[1], hi: m[2] ? +m[2] : +m[1], unit: UNIT[u] || u };
+}
+function est(rows) {
+  let lo = 0, hi = 0, any = false;
+  rows.forEach(([label, amount]) => {
+    const l = String(label || '').toLowerCase().trim();
+    if (!l || /^(—|-|or\b)/.test(l)) return; // alternatives ("— or yogurt") aren't added
+    const n = NUTR.find(x => x[0].test(l)), p = parseAmt(amount);
+    if (!n || !p) return;
+    const per = n[1][p.unit] ?? (p.unit === 'piece' || p.unit === 'roll' ? n[1].count : undefined);
+    if (per == null) return;
+    lo += p.lo * per; hi += p.hi * per; any = true;
+  });
+  return { lo, hi, any };
+}
+let editBase = null, kTouched = false;
+function recalc() {
+  if (kTouched || !editBase) return;
+  const f = $('#ed'); if (!f) return;
+  const rows = [...f.querySelectorAll('.row')].map(r => [r.querySelector('[name=pl]').value, r.querySelector('[name=pa]').value]);
+  const ne = est(rows), b = editBase, ki = f.elements.namedItem('kcal'), note = $('#knote');
+  const dLo = ne.lo - b.e.lo, dHi = ne.hi - b.e.hi;
+  if (Math.abs(dLo) < 1 && Math.abs(dHi) < 1) { ki.value = b.text; note.hidden = true; return; }
+  if (!b.k && !ne.any) return;
+  const r10 = x => Math.max(0, Math.round(x / 10) * 10);
+  const lo = r10(b.k ? b.k[0] + dLo : ne.lo), hi = r10(b.k ? b.k[1] + dHi : ne.hi);
+  ki.value = lo === hi ? String(lo) : `${lo}–${hi}`;
+  note.hidden = false;
+}
+
 /* ---------- Sheet (details + editor) ---------- */
 const sheetEl = $('#sheet'), panel = sheetEl.querySelector('.panel');
 let lastFocus = null;
@@ -217,7 +283,8 @@ let editing = null, pend; // pend: undefined = unchanged, '' = removed, data URL
 function openEditor(id, cat, presetName) {
   const i = id ? byId(id) : { id: null, cat: cat || cur, name: presetName || '', alt: '', summary: '', kcal: '', portions: [['', '']], tips: [], icon: 'plate' };
   if (!i) return;
-  editing = i; pend = undefined;
+  editing = i; pend = undefined; kTouched = false;
+  editBase = { k: parseK(i.kcal), e: est(i.portions || []), text: i.kcal || '' };
   const p = id ? photo(id) : null;
   sheet(`<form id="ed" class="ed" novalidate>
   <h2>${id ? 'Edit meal' : 'Add my meal'}</h2>
@@ -225,7 +292,8 @@ function openEditor(id, cat, presetName) {
   <label>Second name <small>(optional — Arabic or English)</small><input name="alt" value="${esc(i.alt)}" dir="auto" maxlength="80" autocomplete="off"></label>
   <label>Section<select name="cat">${CATS.map(c => `<option value="${c.id}"${c.id === i.cat ? ' selected' : ''}>${c.label}</option>`).join('')}</select></label>
   <label>Short description<input name="summary" value="${esc(i.summary)}" dir="auto" maxlength="120" placeholder="e.g. 120 g rice + 150 g chicken" autocomplete="off"></label>
-  <label>Approx. calories <small>(e.g. 300–350)</small><input name="kcal" value="${esc(i.kcal)}" maxlength="60" inputmode="text" autocomplete="off"></label>
+  <label>Approx. calories <small>(updates when you change grams below)</small><input name="kcal" value="${esc(i.kcal)}" maxlength="60" inputmode="text" autocomplete="off"></label>
+  <p class="knote" id="knote" hidden>Calories updated from your new portions — you can still type your own number.</p>
   <fieldset><legend>Portions</legend><div id="rows">${((i.portions && i.portions.length) ? i.portions : [['', '']]).map(row).join('')}</div>
   <button type="button" class="btn soft sm" data-addrow>+ Add ingredient</button></fieldset>
   <label>Notes <small>(one per line)</small><textarea name="tips" rows="3" dir="auto">${esc((i.tips || []).join('\n'))}</textarea></label>
@@ -334,6 +402,7 @@ document.addEventListener('click', e => {
   else if (d.rm !== undefined) {
     const rows = $('#rows'); t.closest('.row').remove();
     if (!rows.children.length) rows.insertAdjacentHTML('beforeend', row(['', '']));
+    recalc();
   }
   else if (d.addrow !== undefined) {
     $('#rows').insertAdjacentHTML('beforeend', row(['', '']));
@@ -363,7 +432,14 @@ document.addEventListener('submit', e => {
     closeSheet(); if (cur !== 'today') { location.hash = 'today'; } else render(); toast('Added');
   }
 });
-document.addEventListener('input', e => { if (e.target.id === 'pq') $('#plist').innerHTML = pickList(e.target.dataset.slot, e.target.value); });
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'pq') $('#plist').innerHTML = pickList(t.dataset.slot, t.value);
+  else if (t.closest && t.closest('#ed')) {
+    if (t.name === 'kcal') { kTouched = true; const n = $('#knote'); if (n) n.hidden = true; }
+    else if (t.name === 'pl' || t.name === 'pa') recalc();
+  }
+});
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   if (!askEl.hidden) { askEl.hidden = true; askFn = null; } else if (!sheetEl.hidden) closeSheet();
