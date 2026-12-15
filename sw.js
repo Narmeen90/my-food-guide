@@ -1,5 +1,5 @@
 /* My Food Guide — service worker: caches the whole app so it works offline. */
-const CACHE = 'mfg-v3';
+const CACHE = 'mfg-v4';
 const ASSETS = [
   './', 'index.html', 'styles.css', 'app.js', 'data.js', 'icons.js', 'manifest.json',
   'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'

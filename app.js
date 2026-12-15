@@ -2,7 +2,7 @@
 {
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const amt = s => esc(s).replace(/(\d) (g|ml|kg)\b/g, '$1&nbsp;$2');
+const amt = s => esc(s).replace(/(\d)–(\d)/g, '$1–\u2060$2').replace(/(\d) (g|ml|kg)\b/g, '$1&nbsp;$2');
 const ic = (n, cls = 'i') => `<svg class="${cls}" viewBox="0 0 64 64" aria-hidden="true">${ICONS[n] || ICONS.plate}</svg>`;
 
 /* ---------- Storage ---------- */
@@ -30,6 +30,8 @@ const catOf = id => CATS.find(c => c.id === id) || CATS[0];
 
 /* ---------- Views ---------- */
 let cur = 'breakfast', q = '';
+let showK = ls.get('mfg-kcal') !== '0';
+const kc = i => showK && i.kcal ? `<span class="kc">≈ ${esc(i.kcal)} kcal</span>` : '';
 const view = $('#view'), qi = $('#q'), qx = $('#qx');
 
 function thumb(i) {
@@ -37,7 +39,7 @@ function thumb(i) {
   return `<span class="thumb">${p ? `<img src="${esc(p)}" alt="" loading="lazy">` : ic(i.icon)}</span>`;
 }
 function card(i, chip) {
-  return `<li><button class="card" data-open="${esc(i.id)}" type="button">${thumb(i)}<span class="txt">${chip ? `<span class="chip">${esc(catOf(i.cat).label)}</span>` : ''}<span class="nm" dir="auto">${esc(i.name)}</span>${i.alt ? `<span class="alt" dir="auto">${esc(i.alt)}</span>` : ''}${i.summary ? `<span class="sum" dir="auto">${amt(i.summary)}</span>` : ''}</span>${ic('chev', 'i chev')}</button></li>`;
+  return `<li><button class="card" data-open="${esc(i.id)}" type="button">${thumb(i)}<span class="txt">${chip ? `<span class="chip">${esc(catOf(i.cat).label)}</span>` : ''}<span class="nm" dir="auto">${esc(i.name)}</span>${i.alt ? `<span class="alt" dir="auto">${esc(i.alt)}</span>` : ''}${i.summary ? `<span class="sum" dir="auto">${amt(i.summary)}</span>` : ''}${kc(i)}</span>${ic('chev', 'i chev')}</button></li>`;
 }
 function hero(c) {
   const [a, b, d] = c.art;
@@ -63,10 +65,11 @@ function viewCat(c) {
 function viewGuide(c) {
   const list = all().filter(i => i.cat === 'guide');
   const hid = DEFAULTS.filter(d => d.cat === 'guide' && store.hidden.includes(d.id)).length;
-  return hint() + hero(c) + `<ul class="guide">${list.map(i => `<li><button class="card" type="button" data-open="${esc(i.id)}">${thumb(i)}<span class="txt"><span class="nm" dir="auto">${esc(i.name)}</span>${i.summary ? `<span class="alt" dir="auto">${esc(i.summary)}</span>` : ''}</span><span class="amt" dir="auto">${esc((i.portions && i.portions[0] && i.portions[0][1]) || '')}</span></button></li>`).join('')}</ul>
+  return hint() + hero(c) + `<ul class="guide">${list.map(i => `<li><button class="card" type="button" data-open="${esc(i.id)}">${thumb(i)}<span class="txt"><span class="nm" dir="auto">${esc(i.name)}</span>${i.summary ? `<span class="alt" dir="auto">${esc(i.summary)}</span>` : ''}${kc(i)}</span><span class="amt" dir="auto">${esc((i.portions && i.portions[0] && i.portions[0][1]) || '')}</span></button></li>`).join('')}</ul>
   <button class="add" type="button" data-add="guide">${ic('plus')}Add a portion</button>` +
   (hid ? `<button class="link" type="button" data-restore="guide">Show ${hid} hidden item${hid > 1 ? 's' : ''}</button>` : '') +
-  `<div class="note"><h3>Building a plate</h3><p>One starch (bread, rice or potatoes) + one protein (meat, chicken or fish), then vegetables as you like.</p></div>`;
+  `<div class="note"><h3>Building a plate</h3><p>One starch (bread, rice or potatoes) + one protein (meat, chicken or fish), then vegetables as you like.</p></div>
+  <div class="note"><h3>Calories</h3><p>Approximate ranges for a typical home-cooked portion — oil, ghee and cuts of meat change them. You can edit any number.</p><button class="btn soft sm kbtn" type="button" data-kcal>${showK ? 'Hide calories' : 'Show calories'}</button></div>`;
 }
 const norm = s => String(s || '').toLowerCase().normalize('NFKD')
   .replace(/[̀-ًͯ-ٰٟـ]/g, '')
@@ -117,6 +120,7 @@ function openItem(id) {
   <p class="kicker">${esc(c.label)}${tag}</p>
   <h2 dir="auto">${esc(i.name)}</h2>${i.alt ? `<p class="alt" dir="auto">${esc(i.alt)}</p>` : ''}
   ${i.summary ? `<p class="lead" dir="auto">${esc(i.summary)}</p>` : ''}
+  ${showK && i.kcal ? `<p class="kcal">≈ ${esc(i.kcal)} kcal <small>approximate</small></p>` : ''}
   ${(i.portions || []).length ? `<h3>${i.cat === 'guide' ? 'Portion' : 'Your plate'}</h3><ul class="por">${i.portions.map(x => `<li><span dir="auto">${esc(x[0])}</span><b dir="auto">${amt(x[1])}</b></li>`).join('')}</ul>` : ''}
   ${(i.tips || []).length ? `<h3>Notes</h3><ul class="tips">${i.tips.map(t => `<li dir="auto">${esc(t)}</li>`).join('')}</ul>` : ''}
   <div class="acts"><button class="btn pri" type="button" data-edit="${esc(id)}">Edit portions</button>
@@ -129,7 +133,7 @@ const row = p => `<div class="row"><input name="pl" placeholder="Ingredient" ari
 let editing = null, pend; // pend: undefined = unchanged, '' = removed, data URL = new photo
 
 function openEditor(id, cat, presetName) {
-  const i = id ? byId(id) : { id: null, cat: cat || cur, name: presetName || '', alt: '', summary: '', portions: [['', '']], tips: [], icon: 'plate' };
+  const i = id ? byId(id) : { id: null, cat: cat || cur, name: presetName || '', alt: '', summary: '', kcal: '', portions: [['', '']], tips: [], icon: 'plate' };
   if (!i) return;
   editing = i; pend = undefined;
   const p = id ? photo(id) : null;
@@ -139,6 +143,7 @@ function openEditor(id, cat, presetName) {
   <label>Second name <small>(optional — Arabic or English)</small><input name="alt" value="${esc(i.alt)}" dir="auto" maxlength="80" autocomplete="off"></label>
   <label>Section<select name="cat">${CATS.map(c => `<option value="${c.id}"${c.id === i.cat ? ' selected' : ''}>${c.label}</option>`).join('')}</select></label>
   <label>Short description<input name="summary" value="${esc(i.summary)}" dir="auto" maxlength="120" placeholder="e.g. 120 g rice + 150 g chicken" autocomplete="off"></label>
+  <label>Approx. calories <small>(e.g. 300–350)</small><input name="kcal" value="${esc(i.kcal)}" maxlength="60" inputmode="text" autocomplete="off"></label>
   <fieldset><legend>Portions</legend><div id="rows">${((i.portions && i.portions.length) ? i.portions : [['', '']]).map(row).join('')}</div>
   <button type="button" class="btn soft sm" data-addrow>+ Add ingredient</button></fieldset>
   <label>Notes <small>(one per line)</small><textarea name="tips" rows="3" dir="auto">${esc((i.tips || []).join('\n'))}</textarea></label>
@@ -174,7 +179,7 @@ function saveForm(f) {
   const pl = fd.getAll('pl'), pa = fd.getAll('pa');
   const data = {
     name, alt: String(fd.get('alt') || '').trim(), cat: String(fd.get('cat') || cur),
-    summary: String(fd.get('summary') || '').trim(),
+    summary: String(fd.get('summary') || '').trim(), kcal: String(fd.get('kcal') || '').trim().replace(/\s*kcal$/i, ''),
     portions: pl.map((l, k) => [String(l).trim(), String(pa[k] || '').trim()]).filter(x => x[0] || x[1]),
     tips: String(fd.get('tips') || '').split('\n').map(s => s.trim()).filter(Boolean)
   };
@@ -208,7 +213,7 @@ $('#tabs').innerHTML = CATS.map(c => `<a class="tab" href="#${c.id}" data-tab="$
 
 document.addEventListener('click', e => {
   if (e.target === sheetEl) { closeSheet(); return; }
-  const t = e.target.closest('[data-tab],[data-open],[data-add],[data-edit],[data-del],[data-reset],[data-hide],[data-restore],[data-close],[data-rm],[data-addrow],[data-hint],#prm');
+  const t = e.target.closest('[data-tab],[data-open],[data-add],[data-edit],[data-del],[data-reset],[data-hide],[data-restore],[data-close],[data-rm],[data-addrow],[data-hint],[data-kcal],#prm');
   if (!t) return;
   const d = t.dataset;
   if (d.tab) {
@@ -240,6 +245,7 @@ document.addEventListener('click', e => {
     $('#rows').insertAdjacentHTML('beforeend', row(['', '']));
     const ins = $('#rows').querySelectorAll('.row:last-child input'); ins[0].focus();
   }
+  else if (d.kcal !== undefined) { showK = !showK; ls.set('mfg-kcal', showK ? '1' : '0'); render(); }
   else if (d.hint !== undefined) { ls.set('mfg-hint', '1'); render(); }
   else if (t.id === 'prm') { pend = ''; $('#pv').innerHTML = ic(editing.icon); t.hidden = true; }
 });

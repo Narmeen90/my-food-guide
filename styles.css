@@ -64,6 +64,10 @@ main{padding:6px 20px 24px}
 .alt{color:var(--muted);font-size:14px}
 .nm,.alt,.sum,.panel h2,.lead,.tips li,.por span{text-align:left}
 .sum{color:var(--sage-d);font-size:14px;margin-top:3px;line-height:1.35}
+.kc{color:var(--muted);font-size:13px;margin-top:2px}
+.kcal{display:inline-block;margin:12px 0 0;background:var(--soft);border-radius:999px;padding:6px 14px;font-weight:600;font-size:15px}
+.kcal small{font-weight:400;color:var(--muted)}
+.kbtn{margin-top:12px;padding:0 18px}
 .chev{width:16px;height:16px;color:var(--muted);flex:none}
 .amt{flex:none;font-weight:600;font-size:16px;color:var(--sage-d);background:var(--sage-l);padding:7px 13px;border-radius:999px;white-space:nowrap}
 .chip{justify-self:start;font-size:12px;font-weight:600;color:var(--sage-d);background:var(--sage-l);border-radius:999px;padding:2px 9px;margin-bottom:3px}
