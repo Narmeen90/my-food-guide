@@ -4,6 +4,7 @@ const ICONS = {
   moon: '<path class="s" d="M40 46c-13 1-22-10-19-23 1-4 3-7 5-9-12 3-18 16-14 27 5 13 23 16 33 6-2 0-3 0-5-1z"/><path d="M44 16l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/>',
   plate: '<circle class="s" cx="34" cy="32" r="19"/><circle cx="34" cy="32" r="12"/><path d="M8 14v11c0 3 2 5 3 5v20M11 14v10M14 14v11c0 3-2 5-3 5"/><path d="M58 14c-4 2-5 13-1 16v20"/>',
   scale: '<path class="s" d="M14 30h36c0 10-8 16-18 16s-18-6-18-16z"/><path d="M10 52h44l-3-6H13z"/><path d="M26 24c0-4 3-6 6-6s6 2 6 6"/>',
+  cal: '<rect class="s" x="11" y="14" width="42" height="38" rx="8"/><path d="M11 25h42M22 9v9M42 9v9M24 38l6 6 11-12"/>',
   plus: '<path d="M32 16v32M16 32h32"/>',
   x: '<path d="M20 20l24 24M44 20L20 44"/>',
   chev: '<path d="M26 18l14 14-14 14"/>',
