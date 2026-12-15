@@ -13,7 +13,7 @@ const DEFAULTS = [
     summary: '2 eggs + 60 g bread',
     portions: [['Eggs', '2'], ['Bread', '60 g'], ['Vegetables (cucumber, tomato)', 'As you like']],
     tips: ['Boiled, fried with a little oil, or as an omelette — the portion stays the same.'] },
-  { id: 'b-cheese', cat: 'breakfast', icon: 'cheese', name: 'جبنة شركسية & bread', alt: 'Circassian cheese',
+  { id: 'b-cheese', cat: 'breakfast', icon: 'cheese', name: 'Circassian cheese & bread', alt: 'جبنة شركسية وخبز',
     summary: '40–50 g cheese + 60 g bread',
     portions: [['جبنة شركسية', '40–50 g'], ['Bread', '60 g'], ['Vegetables', 'As you like']],
     tips: ['40–50 g is about two medium slices.'] },
