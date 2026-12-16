@@ -301,6 +301,7 @@ const NUTR = [
   [/biscuit|بسكويت/, { g: 4.2 }],
   [/chocolate|شوكولا/, { g: 5.4, count: 35 }],
   [/egg(?!plant)|بيض/, { count: 75 }],
+  [/milk|حليب/, { ml: 0.52, g: 0.52, cup: 125 }], // her low-fat milk: 52 kcal / 100 ml
   [/yogh?urt|لبن|زبادي/, { g: 0.65, cup: 100, count: 100 }],
   [/tuna|تونا/, { g: 1.1, count: 100 }],
   [/fish|salmon|سمك/, { g: 1.5 }],
@@ -314,6 +315,7 @@ const NUTR = [
   [/vine|ورق/, { count: 35, roll: 35 }],
   [/toast|توست/, { slice: 80, count: 80, g: 2.7 }],
   [/bread|خبز|شراك|shrak/, { g: 2.7, slice: 80, count: 160 }],
+  [/sugar-free|sugar free|دايت/, { g: 0.33, ml: 0.33, tbsp: 5, tsp: 2 }], // her syrup: 10 kcal / 30 ml
   [/sugar|syrup|honey|سكر|عسل/, { tsp: 16, tbsp: 48, g: 4 }]
 ];
 const UNIT = { slices: 'slice', pieces: 'piece', rolls: 'roll', cups: 'cup' };

@@ -110,9 +110,10 @@ const DEFAULTS = [
     summary: 'A few squares — enjoy it slowly',
     portions: [['Chocolate', '2–3 small squares (about 20 g)']],
     tips: ['Dark chocolate tends to feel more satisfying in a smaller amount.'] },
-  { id: 's-latte', kcal: '120–190', cat: 'snacks', icon: 'latte', name: 'Latte', alt: 'لاتيه',
-    summary: '1 regular cup',
-    portions: [['Latte', '1 regular / medium cup'], ['Sugar or syrup', 'Optional — 1 tsp']] },
+  { id: 's-latte', kcal: '25–30', cat: 'snacks', icon: 'latte', name: 'Latte', alt: 'لاتيه',
+    summary: '40 ml low-fat milk + 10 g sugar-free syrup',
+    portions: [['Coffee / espresso', 'As you like'], ['Low-fat milk (Baladna)', '40 ml'], ['Sugar-free syrup (American Garden)', '10 g']],
+    tips: ['Milk label: 52 kcal per 100 ml, so 40 ml is about 21 kcal.', 'Syrup label: 10 kcal per 2 tbsp (30 ml), so 10 g is about 3 kcal.', 'Coffee itself adds only a few calories.'] },
 
   { id: 's-wafer', cat: 'snacks', icon: 'chocolate', kcal: 'about 68', name: 'Chocolate wafer bar (blue pack)', alt: 'ويفر شوكولاتة',
     summary: '1 small bar (13 g)',
