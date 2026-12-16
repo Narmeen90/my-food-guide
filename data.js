@@ -69,6 +69,11 @@ const DEFAULTS = [
     portions: [['Cooked rice', '120 g'], ['Chicken (cooked)', '120–150 g'], ['Vegetables or salad', 'As you like']],
     tips: ['Grilled, roasted or from the pot — same portions.'] },
 
+  { id: 'l-potato-soup', cat: 'lunch', icon: 'soup', bread: 'toast', kcal: '550–610', name: 'Creamy potato soup + cheese toast', alt: 'شوربة البطاطا بالكريمة',
+    summary: '1 bowl soup + 2 toast slices with cheese',
+    portions: [['Creamy potato soup (pot makes about 4 bowls)', '1 bowl'], ['Toast', '2 slices'], ['Cheese on the toast', '40–50 g']],
+    tips: ['Your recipe: 4 potatoes, 3 small carrots, 1 onion, 2 garlic cloves, ¾ can sweet corn, 4 cups water, 1 Maggi cube, ½ cup low-fat milk, about 31 ml قشطة and 25 g butter.', 'The whole pot is about 1,100–1,200 kcal, so one bowl (a quarter) is about 280–300 kcal.', 'No toast or cheese? Set them to 0 when you log it.'] },
+
   /* ---------- Dinner ---------- */
   { id: 'd-tuna', bread: 'arabic', kcal: 'about 300', cat: 'dinner', icon: 'sandwich', name: 'Tuna sandwich', alt: 'سندويشة تونا',
     summary: '60 g bread + 1 small can tuna',
