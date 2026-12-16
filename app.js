@@ -58,14 +58,16 @@ function kOf(i) {
 const kText = i => kindsOf(i).length && parseK(i.kcal) ? rng(...kOf(i)) : (i.kcal || '');
 const chosenTags = i => kindsOf(i).map(k => { const o = pick(i, k); return (k === 'eggs' && o.id === 'boiled') || (k === 'bread' && o.id === (defOf(i, k) || 'arabic')) ? '' : (o.short || o.label); }).filter(Boolean);
 const choiceName = i => { const p = kindsOf(i).map(k => pick(i, k).short || pick(i, k).label); return p.length ? `${i.name} · ${p.join(', ')}` : i.name; };
-function plateRows(i) {
-  if (!i.bread) return i.portions || [];
-  const o = pick(i, 'bread'); let done = false;
-  return (i.portions || []).map(x => {
+function rowsFor(i, ch) {
+  const rows = (i.portions || []).map(x => [...x]);
+  if (!i.bread) return rows;
+  const o = CHOICES.bread.opts.find(x => x.id === (ch && ch.bread)) || CHOICES.bread.opts[0]; let done = false;
+  return rows.map(x => {
     if (done || /^(—|-|or\b)/i.test(x[0]) || !/bread|toast|خبز|توست/i.test(x[0])) return x;
-    done = true; return o.row;
+    done = true; return [...o.row];
   });
 }
+const plateRows = i => rowsFor(i, { bread: i.bread ? pick(i, 'bread').id : null });
 const kc = i => showK && i.kcal ? `<span class="kc">≈ ${esc(kText(i))} kcal${chosenTags(i).map(t => ` · ${esc(t)}`).join('')}</span>` : '';
 const view = $('#view'), qi = $('#q'), qx = $('#qx');
 
@@ -170,7 +172,7 @@ function viewToday() {
   const days = Array.from({ length: 7 }, (_, n) => shift(today(), n - 6));
   const mids = days.map(x => { const s = total(log[x] || []); return (s.lo + s.hi) / 2; });
   const max = Math.max(1, ...mids);
-  const ent = e => `<li class="ent"><div class="et"><span class="nm" dir="auto">${esc(e.name)}</span><span class="kc">${e.lo != null ? `≈ ${rng(e.lo * e.qty, e.hi * e.qty)} kcal` : 'No calories set'}${e.qty !== 1 ? ` · ${qtyTxt(e.qty)} portions` : ''}</span></div>
+  const ent = e => `<li class="ent"><button type="button" class="et" data-entry="${esc(e.uid)}" aria-label="Adjust ${esc(e.name)}"><span class="nm" dir="auto">${esc(e.name)}</span><span class="kc">${e.lo != null ? `≈ ${rng(e.lo * e.qty, e.hi * e.qty)} kcal` : 'No calories set'}${e.qty !== 1 ? ` · ${qtyTxt(e.qty)} portions` : ''}${e.adj ? ' · adjusted' : ''} · <u>edit</u></span></button>
     <div class="qty"><button type="button" data-q="-1" data-u="${esc(e.uid)}" aria-label="Less">−</button><span>${qtyTxt(e.qty)}</span><button type="button" data-q="1" data-u="${esc(e.uid)}" aria-label="More">+</button></div></li>`;
   return hint() + `<section class="day"><button class="nav" type="button" data-day="-1" aria-label="Previous day">‹</button>
   <div><p class="ar">${d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</p><h2>${name}</h2></div>
@@ -203,12 +205,83 @@ function openPicker(slot) {
   <div id="plist">${pickList(slot, '')}</div>
   <button class="link" type="button" data-quick="${slot}">Not here? Quick add</button>`);
 }
-function openQuick(slot) {
-  sheet(`<form id="qa" class="ed" novalidate><h2>Quick add</h2>
-  <label>What did you eat?<input name="name" dir="auto" maxlength="80" autocomplete="off"></label>
-  <label>Approx. calories <small>(e.g. 400 or 350–450)</small><input name="kcal" maxlength="40" inputmode="text" autocomplete="off"></label>
-  <label>Meal<select name="slot">${SLOTS.map(s => `<option value="${s}"${s === (slot || slotFor({ cat: 'guide' })) ? ' selected' : ''}>${catOf(s).label}</option>`).join('')}</select></label>
-  <div class="acts"><button class="btn pri" type="submit">Add</button><button class="btn ghost" type="button" data-close>Cancel</button></div></form>`);
+function openQuick(slot, e) {
+  sheet(`<form id="qa" class="ed" novalidate data-uid="${e ? esc(e.uid) : ''}"><h2>${e ? 'Edit entry' : 'Quick add'}</h2>
+  <label>What did you eat?<input name="name" dir="auto" maxlength="80" autocomplete="off" value="${e ? esc(e.name) : ''}"></label>
+  <label>Approx. calories <small>(e.g. 400 or 350–450)</small><input name="kcal" maxlength="40" inputmode="text" autocomplete="off" value="${e ? esc(e.kcal || '') : ''}"></label>
+  <label>Meal<select name="slot">${SLOTS.map(s => `<option value="${s}"${s === (e ? e.slot : (slot || slotFor({ cat: 'guide' }))) ? ' selected' : ''}>${catOf(s).label}</option>`).join('')}</select></label>
+  <div class="acts"><button class="btn pri" type="submit">${e ? 'Save' : 'Add'}</button>${e ? `<button class="btn ghost" type="button" data-ldel="${esc(e.uid)}">Remove</button>` : `<button class="btn ghost" type="button" data-close>Cancel</button>`}</div></form>`);
+}
+
+/* ---------- Log sheet: adjust ingredients for one entry ---------- */
+let L = null;
+const fmtNum = x => { const r = Math.round(x * 10) / 10, w = Math.floor(r); return Math.abs(r - w - 0.5) < 0.01 ? (w ? w : '') + '½' : String(r); };
+function stepAmt(s, dir) {
+  const str = String(s || '').replace(/(\d)\s*½/g, '$1.5').replace(/½/g, '0.5');
+  const m = str.match(/(\d+(?:\.\d+)?)(?:\s*[–-]\s*(\d+(?:\.\d+)?))?/);
+  if (!m) return null;
+  const lead = +m[1], hi = m[2] != null ? +m[2] : null, rest = str.slice(m.index + m[0].length);
+  const grams = /^\s*(g|ml)\b/.test(rest);
+  const cur = hi != null ? (lead + hi) / 2 : lead;
+  const step = grams ? (cur >= 40 ? 10 : 5) : /^\s*(tbsp|tsp|cups?|ladles?)\b/.test(rest) ? 0.5 : 1;
+  const nv = Math.max(0, Math.round((cur + dir * step) / step) * step);
+  const f = cur > 0 ? nv / cur : 0;
+  const tail = rest.replace(/\(([^)]*)\)/, (all, inner) => '(' + inner.replace(/\d+(?:\.\d+)?(?:\s*[–-]\s*\d+(?:\.\d+)?)?/, x => { const p = x.split(/\s*[–-]\s*/).map(Number); const v = p.length > 1 ? (p[0] + p[1]) / 2 : p[0]; return String(Math.round(v * f)); }) + ')');
+  return str.slice(0, m.index) + fmtNum(nv) + tail;
+}
+const optOf = (k, id) => CHOICES[k].opts.find(o => o.id === id) || CHOICES[k].opts[0];
+function lKcal() {
+  const i = L.item, r = parseK(i.kcal), now = est(L.rows);
+  if (!r) return now.any ? [Math.round(now.lo), Math.round(now.hi)] : null;
+  let lo = r[0], hi = r[1];
+  kindsOf(i).forEach(k => { const o = optOf(k, L.choices[k]); lo += o.lo; hi += o.hi; });
+  const base = est(rowsFor(i, L.choices)), dl = now.lo - base.lo, dh = now.hi - base.hi;
+  if (Math.abs(dl) < 1 && Math.abs(dh) < 1) return [Math.max(0, lo), Math.max(0, hi)];
+  const r5 = x => Math.max(0, Math.round(x / 5) * 5);
+  return [r5(lo + dl), r5(hi + dh)];
+}
+function lName() {
+  const i = L.item, p = kindsOf(i).map(k => { const o = optOf(k, L.choices[k]); return o.short || o.label; });
+  return p.length ? `${i.name} · ${p.join(', ')}` : i.name;
+}
+function lUpdate(which) {
+  const k = lKcal(), el = $('#lk');
+  if (el) el.innerHTML = k ? `≈ ${rng(k[0], k[1])} kcal <small>approximate</small>` : 'No calories set';
+  if (which === 'rows') $('#lrows').innerHTML = L.rows.map(lrow).join('');
+  if (which === 'ch') $('#lch').innerHTML = lChoices();
+}
+const lrow = (r, n) => {
+  const can = stepAmt(r[1], 1) != null;
+  return `<li class="lr"><span class="ll" dir="auto">${esc(r[0])}</span><div class="lc">${can ? `<button type="button" data-ls="-1" data-n="${n}" aria-label="Less ${esc(r[0])}">−</button>` : ''}<input value="${esc(r[1])}" data-li="${n}" dir="auto" aria-label="Amount of ${esc(r[0])}" autocomplete="off">${can ? `<button type="button" data-ls="1" data-n="${n}" aria-label="More ${esc(r[0])}">+</button>` : ''}</div></li>`;
+};
+const lChoices = () => kindsOf(L.item).map(k => `<h3>${CHOICES[k].q}</h3><div class="opts">${CHOICES[k].opts.map(o => `<button type="button" class="opt${o.id === L.choices[k] ? ' on' : ''}" data-lch="${k}" data-v="${o.id}" aria-pressed="${o.id === L.choices[k]}"><span>${o.label}</span><small>${o.tag || (o.hi ? `+${rng(o.lo, o.hi)} kcal` : 'no extra')}</small></button>`).join('')}</div>`).join('');
+function openLog(itemId, slot, k, entry) {
+  const i = byId(itemId);
+  if (!i) { if (entry) openQuick(entry.slot, entry); return; }
+  const choices = {};
+  kindsOf(i).forEach(x => { choices[x] = (entry && entry.choices && entry.choices[x]) || pick(i, x).id; });
+  L = { item: i, slot, day: k, choices, rows: entry && entry.rows ? entry.rows.map(r => [...r]) : rowsFor(i, choices), uid: entry ? entry.uid : null };
+  const when = k === today() ? 'Today' : fromKey(k).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' });
+  sheet(`<p class="kicker">${entry ? 'Edit entry' : 'Add'} · ${when}</p>
+  <h2 dir="auto">${esc(i.name)}</h2>${i.alt ? `<p class="alt" dir="auto">${esc(i.alt)}</p>` : ''}
+  <p class="kcal big" id="lk"></p>
+  <h3>What you ate</h3><p class="fine left">Adjust any amount for this time only — your saved meal stays the same.</p>
+  <ul class="lrows" id="lrows">${L.rows.map(lrow).join('')}</ul>
+  <div id="lch">${lChoices()}</div>
+  <label class="lslot">Meal<select id="lslot">${SLOTS.map(s => `<option value="${s}"${s === slot ? ' selected' : ''}>${catOf(s).label}</option>`).join('')}</select></label>
+  <div class="acts"><button class="btn pri full" type="button" data-lsave>${entry ? 'Save changes' : `${ic('plus')}Add to ${when === 'Today' ? 'today' : when}`}</button>
+  ${entry ? `<button class="btn ghost" type="button" data-ldel="${esc(entry.uid)}">Remove</button>` : ''}<button class="btn ghost" type="button" data-close>Cancel</button></div>`);
+  lUpdate();
+}
+function lSave() {
+  const i = L.item, k = lKcal();
+  const adj = JSON.stringify(L.rows) !== JSON.stringify(rowsFor(i, L.choices));
+  const data = { item: i.id, name: lName(), kcal: k ? rng(k[0], k[1]) : '', lo: k ? k[0] : null, hi: k ? k[1] : null, slot: L.slot, choices: { ...L.choices }, rows: L.rows, adj };
+  if (L.uid) { const e = (log[L.day] || []).find(x => x.uid === L.uid); if (e) Object.assign(e, data); saveLog(); }
+  else addLog(L.day, data);
+  kindsOf(i).forEach(x => { store.choice[ckey(i, x)] = L.choices[x]; }); persist();
+  const when = L.day === today() ? 'today' : fromKey(L.day).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  closeSheet(); render(); toast(L.uid ? 'Saved' : `Added to ${when}${k ? ` · ≈ ${rng(k[0], k[1])} kcal` : ''}`);
 }
 
 /* ---------- Calories from ingredient amounts (approximate) ---------- */
@@ -404,7 +477,7 @@ $('#tabs').innerHTML = TABS.map(c => `<a class="tab" href="#${c.id}" data-tab="$
 
 document.addEventListener('click', e => {
   if (e.target === sheetEl) { closeSheet(); return; }
-  const t = e.target.closest('[data-tab],[data-open],[data-add],[data-edit],[data-del],[data-reset],[data-hide],[data-restore],[data-close],[data-rm],[data-addrow],[data-hint],[data-kcal],[data-day],[data-goto],[data-pick],[data-log],[data-q],[data-quick],[data-ate],[data-ch],#prm');
+  const t = e.target.closest('[data-tab],[data-open],[data-add],[data-edit],[data-del],[data-reset],[data-hide],[data-restore],[data-close],[data-rm],[data-addrow],[data-hint],[data-kcal],[data-day],[data-goto],[data-pick],[data-log],[data-q],[data-quick],[data-ate],[data-ch],[data-entry],[data-ls],[data-lch],[data-lsave],[data-ldel],#prm');
   if (!t) return;
   const d = t.dataset;
   if (d.ch) {
@@ -417,8 +490,20 @@ document.addEventListener('click', e => {
   if (d.day) { const n = shift(day, +d.day); if (n <= today()) { day = n; render(); } return; }
   if (d.goto) { day = d.goto; render(); return; }
   if (d.pick) { openPicker(d.pick); return; }
-  if (d.log) { const i = byId(d.log); if (i) { logItem(i, d.slot, day); closeSheet(); render(); } return; }
-  if (d.ate) { const i = byId(d.ate); if (i) { const k = cur === 'today' ? day : today(); logItem(i, slotFor(i), k); closeSheet(); render(); } return; }
+  if (d.log) { openLog(d.log, d.slot, day); return; }
+  if (d.ate) { const i = byId(d.ate); if (i) openLog(i.id, slotFor(i), cur === 'today' ? day : today()); return; }
+  if (d.entry) { const e = (log[day] || []).find(x => x.uid === d.entry); if (e) { if (e.item) openLog(e.item, e.slot, day, e); else openQuick(e.slot, e); } return; }
+  if (d.ls) {
+    const n = +d.n, v = stepAmt(L.rows[n][1], +d.ls); if (v == null) return;
+    L.rows[n][1] = v; const inp = document.querySelector(`[data-li="${n}"]`); if (inp) inp.value = v; lUpdate(); return;
+  }
+  if (d.lch) {
+    L.choices[d.lch] = d.v;
+    if (d.lch === 'bread') { const o = optOf('bread', d.v); const idx = L.rows.findIndex(x => !/^(—|-|or\b)/i.test(x[0]) && /bread|toast|خبز|توست/i.test(x[0])); if (idx > -1) L.rows[idx] = [...o.row]; lUpdate('rows'); }
+    lUpdate('ch'); return;
+  }
+  if (d.lsave !== undefined) { lSave(); return; }
+  if (d.ldel) { log[day] = (log[day] || []).filter(x => x.uid !== d.ldel); saveLog(); closeSheet(); render(); toast('Removed'); return; }
   if (d.quick !== undefined) { openQuick(d.quick); return; }
   if (d.q) {
     const list = log[day] || [], e = list.find(x => x.uid === d.u); if (!e) return;
@@ -462,6 +547,7 @@ document.addEventListener('click', e => {
 });
 
 document.addEventListener('change', async e => {
+  if (e.target.id === 'lslot' && L) { L.slot = e.target.value; return; }
   if (e.target.id !== 'pf' || !e.target.files || !e.target.files[0]) return;
   try {
     pend = await shrink(e.target.files[0]);
@@ -476,13 +562,16 @@ document.addEventListener('submit', e => {
     const f = e.target, name = f.elements.namedItem('name').value.trim(), kc = f.elements.namedItem('kcal').value.trim().replace(/\s*kcal$/i, '');
     if (!name) { f.elements.namedItem('name').focus(); toast('Please write what you ate'); return; }
     const r = parseK(kc);
-    addLog(day, { item: null, name, kcal: kc, lo: r ? r[0] : null, hi: r ? r[1] : null, slot: f.elements.namedItem('slot').value });
-    closeSheet(); if (cur !== 'today') { location.hash = 'today'; } else render(); toast('Added');
+    const data = { item: null, name, kcal: kc, lo: r ? r[0] : null, hi: r ? r[1] : null, slot: f.elements.namedItem('slot').value };
+    const ex = f.dataset.uid && (log[day] || []).find(x => x.uid === f.dataset.uid);
+    if (ex) { Object.assign(ex, data); saveLog(); } else addLog(day, data);
+    closeSheet(); if (cur !== 'today') { location.hash = 'today'; } else render(); toast(ex ? 'Saved' : 'Added');
   }
 });
 document.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'pq') $('#plist').innerHTML = pickList(t.dataset.slot, t.value);
+  else if (t.dataset && t.dataset.li != null && L) { L.rows[+t.dataset.li][1] = t.value; lUpdate(); }
   else if (t.closest && t.closest('#ed')) {
     if (t.name === 'kcal') { kTouched = true; const n = $('#knote'); if (n) n.hidden = true; }
     else if (t.name === 'pl' || t.name === 'pa') recalc();

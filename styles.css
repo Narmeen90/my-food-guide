@@ -189,3 +189,15 @@ legend{font-weight:600;font-size:14px;color:var(--muted);margin-bottom:6px;paddi
 .fine.left{text-align:left;margin-top:10px}
 .ed label.chk{display:flex;align-items:center;gap:12px;font-size:16px;color:var(--ink);font-weight:500;min-height:44px}
 .ed .chk input{width:24px;height:24px;min-height:0;accent-color:var(--sage-d);flex:none}
+/* Log sheet */
+.kcal.big{font-size:18px;padding:8px 16px}
+.lrows{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
+.lr{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 12px 10px 16px;display:grid;gap:8px}
+.ll{font-size:16px;text-align:left}
+.lc{display:flex;align-items:center;gap:8px}
+.lc input{flex:1;font-size:16px;min-height:46px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:8px 12px;color:var(--ink);text-align:center}
+.lc button{flex:none;width:46px;height:46px;border-radius:50%;border:0;background:var(--sage-l);color:var(--sage-d);font-size:22px;font-weight:600}
+.lslot{display:grid;gap:6px;margin-top:18px;font-weight:600;font-size:14px;color:var(--muted)}
+.lslot select{font-size:16px;min-height:50px;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:10px 14px;color:var(--ink);-webkit-appearance:none;appearance:none}
+.et{flex:1;display:grid;text-align:left;background:none;border:0;padding:4px 0;color:inherit;min-height:44px}
+.et u{text-decoration:underline;color:var(--sage-d)}
