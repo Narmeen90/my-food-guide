@@ -33,22 +33,40 @@ const TABS = [{ id: 'today', label: 'Today', short: 'Today', icon: 'cal' }, ...C
 const SLOTS = ['breakfast', 'lunch', 'dinner', 'snacks'];
 let cur = 'today', q = '';
 let showK = ls.get('mfg-kcal') !== '0';
-/* Egg cooking choices: extra calories from oil, added to the meal's boiled-egg estimate */
-const EGG_OPTS = [
-  ['boiled', 'Boiled', 0, 0],
-  ['scrambled', 'Scrambled, no oil', 0, 10],
-  ['omelette', 'Omelette, no oil', 0, 10],
-  ['splash', 'Splash of oil (about 1 tsp)', 40, 45],
-  ['sunny', 'Sunny-side up in ~20 g oil, oil removed', 20, 50]
-];
-const eggOpt = i => EGG_OPTS.find(o => o[0] === store.choice[i.id]) || EGG_OPTS[0];
+/* Meal choices (egg cooking, bread type). lo/hi = calories added to the meal's base estimate. */
+const CHOICES = {
+  eggs: { q: 'How are the eggs cooked?', note: 'Sunny-side up: the eggs soak up only a little of the 20 g oil if you leave the rest in the pan.', opts: [
+    { id: 'boiled', label: 'Boiled', lo: 0, hi: 0 },
+    { id: 'scrambled', label: 'Scrambled, no oil', short: 'Scrambled', lo: 0, hi: 10 },
+    { id: 'omelette', label: 'Omelette, no oil', short: 'Omelette', lo: 0, hi: 10 },
+    { id: 'splash', label: 'Splash of oil (about 1 tsp)', short: 'Splash of oil', lo: 40, hi: 45 },
+    { id: 'sunny', label: 'Sunny-side up in ~20 g oil, oil removed', short: 'Sunny-side up', lo: 20, hi: 50 }] },
+  bread: { q: 'Which bread?', note: 'Meals assume about 160 kcal of bread; the choice adjusts from there.', opts: [
+    { id: 'arabic', label: 'Arabic bread', tag: '60 g · ≈ 160–170 kcal', row: ['Arabic bread', '60 g'], lo: 0, hi: 10 },
+    { id: 'toast', label: 'Toast', tag: '2 slices · ≈ 130–160 kcal', row: ['Toast', '2 slices'], lo: -30, hi: 0 }] }
+};
+const KINDS = ['eggs', 'bread'];
+const ckey = (i, k) => k === 'eggs' ? i.id : i.id + '|' + k;
+const defOf = (i, k) => typeof i[k] === 'string' ? i[k] : null;
+const pick = (i, k) => { const os = CHOICES[k].opts, v = store.choice[ckey(i, k)] || defOf(i, k); return os.find(o => o.id === v) || os[0]; };
+const kindsOf = i => KINDS.filter(k => i[k]);
 function kOf(i) {
   const r = parseK(i.kcal);
-  if (!r || !i.eggs) return r;
-  const o = eggOpt(i); return [r[0] + o[2], r[1] + o[3]];
+  if (!r) return r;
+  return kindsOf(i).reduce((s, k) => { const o = pick(i, k); return [Math.max(0, s[0] + o.lo), Math.max(0, s[1] + o.hi)]; }, r);
 }
-const kText = i => i.eggs && parseK(i.kcal) ? rng(...kOf(i)) : (i.kcal || '');
-const kc = i => showK && i.kcal ? `<span class="kc">≈ ${esc(kText(i))} kcal${i.eggs && eggOpt(i)[0] !== 'boiled' ? ` · ${esc(eggOpt(i)[1].split(',')[0].split(' (')[0])}` : ''}</span>` : '';
+const kText = i => kindsOf(i).length && parseK(i.kcal) ? rng(...kOf(i)) : (i.kcal || '');
+const chosenTags = i => kindsOf(i).map(k => { const o = pick(i, k); return (k === 'eggs' && o.id === 'boiled') || (k === 'bread' && o.id === (defOf(i, k) || 'arabic')) ? '' : (o.short || o.label); }).filter(Boolean);
+const choiceName = i => { const p = kindsOf(i).map(k => pick(i, k).short || pick(i, k).label); return p.length ? `${i.name} · ${p.join(', ')}` : i.name; };
+function plateRows(i) {
+  if (!i.bread) return i.portions || [];
+  const o = pick(i, 'bread'); let done = false;
+  return (i.portions || []).map(x => {
+    if (done || /^(—|-|or\b)/i.test(x[0]) || !/bread|toast|خبز|توست/i.test(x[0])) return x;
+    done = true; return o.row;
+  });
+}
+const kc = i => showK && i.kcal ? `<span class="kc">≈ ${esc(kText(i))} kcal${chosenTags(i).map(t => ` · ${esc(t)}`).join('')}</span>` : '';
 const view = $('#view'), qi = $('#q'), qx = $('#qx');
 
 function thumb(i) {
@@ -141,7 +159,7 @@ function addLog(k, entry) {
 }
 function logItem(i, slot, k) {
   const r = kOf(i);
-  const name = i.eggs ? `${i.name} · ${eggOpt(i)[1]}` : i.name;
+  const name = choiceName(i);
   addLog(k, { item: i.id, name, kcal: kText(i), lo: r ? r[0] : null, hi: r ? r[1] : null, slot });
   const lbl = k === today() ? 'today' : fromKey(k).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
   toast(`Added to ${lbl}${r ? ` · ≈ ${rng(r[0], r[1])} kcal` : ''}`);
@@ -285,9 +303,8 @@ function openItem(id) {
   <h2 dir="auto">${esc(i.name)}</h2>${i.alt ? `<p class="alt" dir="auto">${esc(i.alt)}</p>` : ''}
   ${i.summary ? `<p class="lead" dir="auto">${esc(i.summary)}</p>` : ''}
   ${showK && i.kcal ? `<p class="kcal" id="kchip">≈ ${esc(kText(i))} kcal <small>approximate</small></p>` : ''}
-  ${i.eggs ? `<h3>How are the eggs cooked?</h3><div class="opts">${EGG_OPTS.map(o => `<button type="button" class="opt${o === eggOpt(i) ? ' on' : ''}" data-egg="${o[0]}" data-id="${esc(id)}" aria-pressed="${o === eggOpt(i)}"><span>${o[1]}</span><small>${o[3] ? `+${rng(o[2], o[3])} kcal` : 'no extra'}</small></button>`).join('')}</div>
-  <p class="fine left">Sunny-side up: the eggs soak up only a little of the 20 g oil if you leave the rest in the pan.</p>` : ''}
-  ${(i.portions || []).length ? `<h3>${i.cat === 'guide' ? 'Portion' : 'Your plate'}</h3><ul class="por">${i.portions.map(x => `<li><span dir="auto">${esc(x[0])}</span><b dir="auto">${amt(x[1])}</b></li>`).join('')}</ul>` : ''}
+  ${kindsOf(i).map(k => { const C = CHOICES[k], cur = pick(i, k); return `<h3>${C.q}</h3><div class="opts">${C.opts.map(o => `<button type="button" class="opt${o === cur ? ' on' : ''}" data-ch="${k}" data-v="${o.id}" data-id="${esc(id)}" aria-pressed="${o === cur}"><span>${o.label}</span><small>${o.tag || (o.hi ? `+${rng(o.lo, o.hi)} kcal` : 'no extra')}</small></button>`).join('')}</div><p class="fine left">${C.note}</p>`; }).join('')}
+  ${(i.portions || []).length ? `<h3>${i.cat === 'guide' ? 'Portion' : 'Your plate'}</h3><ul class="por">${plateRows(i).map(x => `<li><span dir="auto">${esc(x[0])}</span><b dir="auto">${amt(x[1])}</b></li>`).join('')}</ul>` : ''}
   ${(i.tips || []).length ? `<h3>Notes</h3><ul class="tips">${i.tips.map(t => `<li dir="auto">${esc(t)}</li>`).join('')}</ul>` : ''}
   <div class="acts"><button class="btn pri full" type="button" data-ate="${esc(id)}">${ic('plus')}I ate this</button><button class="btn soft" type="button" data-edit="${esc(id)}">Edit portions</button>
   ${i.custom ? `<button class="btn ghost" type="button" data-del="${esc(id)}">Delete</button>`
@@ -315,6 +332,7 @@ function openEditor(id, cat, presetName) {
   <fieldset><legend>Portions</legend><div id="rows">${((i.portions && i.portions.length) ? i.portions : [['', '']]).map(row).join('')}</div>
   <button type="button" class="btn soft sm" data-addrow>+ Add ingredient</button></fieldset>
   <label class="chk"><input type="checkbox" name="eggs"${i.eggs ? ' checked' : ''}> Show egg cooking choices</label>
+  <label class="chk"><input type="checkbox" name="bread"${i.bread ? ' checked' : ''}> Show bread choices (Arabic bread / toast)</label>
   <label>Notes <small>(one per line)</small><textarea name="tips" rows="3" dir="auto">${esc((i.tips || []).join('\n'))}</textarea></label>
   <div class="ph"><div class="pv" id="pv">${p ? `<img src="${esc(p)}" alt="">` : ic(i.icon)}</div>
   <div class="col"><label class="btn soft sm file">Choose a photo<input type="file" accept="image/*" id="pf"></label>
@@ -351,6 +369,7 @@ function saveForm(f) {
     summary: String(fd.get('summary') || '').trim(), kcal: String(fd.get('kcal') || '').trim().replace(/\s*kcal$/i, ''),
     portions: pl.map((l, k) => [String(l).trim(), String(pa[k] || '').trim()]).filter(x => x[0] || x[1]),
     eggs: fd.get('eggs') === 'on',
+    bread: fd.get('bread') === 'on' ? (defOf(editing, 'bread') || 'arabic') : false,
     tips: String(fd.get('tips') || '').split('\n').map(s => s.trim()).filter(Boolean)
   };
   let id = editing.id;
@@ -383,15 +402,15 @@ $('#tabs').innerHTML = TABS.map(c => `<a class="tab" href="#${c.id}" data-tab="$
 
 document.addEventListener('click', e => {
   if (e.target === sheetEl) { closeSheet(); return; }
-  const t = e.target.closest('[data-tab],[data-open],[data-add],[data-edit],[data-del],[data-reset],[data-hide],[data-restore],[data-close],[data-rm],[data-addrow],[data-hint],[data-kcal],[data-day],[data-goto],[data-pick],[data-log],[data-q],[data-quick],[data-ate],[data-egg],#prm');
+  const t = e.target.closest('[data-tab],[data-open],[data-add],[data-edit],[data-del],[data-reset],[data-hide],[data-restore],[data-close],[data-rm],[data-addrow],[data-hint],[data-kcal],[data-day],[data-goto],[data-pick],[data-log],[data-q],[data-quick],[data-ate],[data-ch],#prm');
   if (!t) return;
   const d = t.dataset;
-  if (d.egg) {
-    store.choice[d.id] = d.egg; persist();
-    const i = byId(d.id);
-    t.parentElement.querySelectorAll('.opt').forEach(b => { const on = b === t; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
-    const chip = $('#kchip'); if (chip && i) chip.innerHTML = `≈ ${esc(kText(i))} kcal <small>approximate</small>`;
-    render(); return;
+  if (d.ch) {
+    const i = byId(d.id); if (!i) return;
+    store.choice[ckey(i, d.ch)] = d.v; persist(); render();
+    const st = panel.scrollTop; openItem(d.id);
+    requestAnimationFrame(() => requestAnimationFrame(() => { panel.scrollTop = st; }));
+    return;
   }
   if (d.day) { const n = shift(day, +d.day); if (n <= today()) { day = n; render(); } return; }
   if (d.goto) { day = d.goto; render(); return; }
