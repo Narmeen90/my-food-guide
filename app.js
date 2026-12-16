@@ -12,10 +12,10 @@ const ls = {
   set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } },
   del(k) { try { localStorage.removeItem(k); } catch (e) {} }
 };
-let store = { edits: {}, added: [], hidden: [] };
+let store = { edits: {}, added: [], hidden: [], choice: {} };
 try {
   const s = JSON.parse(ls.get(KEY));
-  if (s && typeof s === 'object') store = { edits: s.edits || {}, added: s.added || [], hidden: s.hidden || [] };
+  if (s && typeof s === 'object') store = { edits: s.edits || {}, added: s.added || [], hidden: s.hidden || [], choice: s.choice || {} };
 } catch (e) {}
 const persist = () => { if (!ls.set(KEY, JSON.stringify(store))) toast('Couldn’t save on this device'); };
 const photo = id => { const p = ls.get(PKEY + id); return p && p.startsWith('data:image/') ? p : null; };
@@ -33,7 +33,22 @@ const TABS = [{ id: 'today', label: 'Today', short: 'Today', icon: 'cal' }, ...C
 const SLOTS = ['breakfast', 'lunch', 'dinner', 'snacks'];
 let cur = 'today', q = '';
 let showK = ls.get('mfg-kcal') !== '0';
-const kc = i => showK && i.kcal ? `<span class="kc">≈ ${esc(i.kcal)} kcal</span>` : '';
+/* Egg cooking choices: extra calories from oil, added to the meal's boiled-egg estimate */
+const EGG_OPTS = [
+  ['boiled', 'Boiled', 0, 0],
+  ['scrambled', 'Scrambled, no oil', 0, 10],
+  ['omelette', 'Omelette, no oil', 0, 10],
+  ['splash', 'Splash of oil (about 1 tsp)', 40, 45],
+  ['sunny', 'Sunny-side up in ~20 g oil, oil removed', 20, 50]
+];
+const eggOpt = i => EGG_OPTS.find(o => o[0] === store.choice[i.id]) || EGG_OPTS[0];
+function kOf(i) {
+  const r = parseK(i.kcal);
+  if (!r || !i.eggs) return r;
+  const o = eggOpt(i); return [r[0] + o[2], r[1] + o[3]];
+}
+const kText = i => i.eggs && parseK(i.kcal) ? rng(...kOf(i)) : (i.kcal || '');
+const kc = i => showK && i.kcal ? `<span class="kc">≈ ${esc(kText(i))} kcal${i.eggs && eggOpt(i)[0] !== 'boiled' ? ` · ${esc(eggOpt(i)[1].split(',')[0].split(' (')[0])}` : ''}</span>` : '';
 const view = $('#view'), qi = $('#q'), qx = $('#qx');
 
 function thumb(i) {
@@ -125,8 +140,9 @@ function addLog(k, entry) {
   saveLog();
 }
 function logItem(i, slot, k) {
-  const r = parseK(i.kcal);
-  addLog(k, { item: i.id, name: i.name, kcal: i.kcal || '', lo: r ? r[0] : null, hi: r ? r[1] : null, slot });
+  const r = kOf(i);
+  const name = i.eggs ? `${i.name} · ${eggOpt(i)[1]}` : i.name;
+  addLog(k, { item: i.id, name, kcal: kText(i), lo: r ? r[0] : null, hi: r ? r[1] : null, slot });
   const lbl = k === today() ? 'today' : fromKey(k).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
   toast(`Added to ${lbl}${r ? ` · ≈ ${rng(r[0], r[1])} kcal` : ''}`);
 }
@@ -157,7 +173,7 @@ function pickList(slot, term) {
   const t = norm(term);
   const items = all().filter(i => !t || norm([i.name, i.alt, i.summary].join(' ')).includes(t));
   const mine = items.filter(i => i.cat === slot), rest = items.filter(i => i.cat !== slot);
-  const row = i => `<li><button class="card" type="button" data-log="${esc(i.id)}" data-slot="${slot}">${thumb(i)}<span class="txt"><span class="nm" dir="auto">${esc(i.name)}</span>${i.alt ? `<span class="alt" dir="auto">${esc(i.alt)}</span>` : ''}${i.kcal ? `<span class="kc">≈ ${esc(i.kcal)} kcal</span>` : ''}</span>${ic('plus', 'i chev')}</button></li>`;
+  const row = i => `<li><button class="card" type="button" data-log="${esc(i.id)}" data-slot="${slot}">${thumb(i)}<span class="txt"><span class="nm" dir="auto">${esc(i.name)}</span>${i.alt ? `<span class="alt" dir="auto">${esc(i.alt)}</span>` : ''}${i.kcal ? `<span class="kc">≈ ${esc(kText(i))} kcal</span>` : ''}</span>${ic('plus', 'i chev')}</button></li>`;
   return (mine.length ? `<ul class="cards">${mine.map(row).join('')}</ul>` : '') +
     (rest.length ? `<h3>Other foods</h3><ul class="cards">${rest.map(row).join('')}</ul>` : '') +
     (!items.length ? '<p class="empty">Nothing found — try Quick add.</p>' : '');
@@ -268,7 +284,9 @@ function openItem(id) {
   <p class="kicker">${esc(c.label)}${tag}</p>
   <h2 dir="auto">${esc(i.name)}</h2>${i.alt ? `<p class="alt" dir="auto">${esc(i.alt)}</p>` : ''}
   ${i.summary ? `<p class="lead" dir="auto">${esc(i.summary)}</p>` : ''}
-  ${showK && i.kcal ? `<p class="kcal">≈ ${esc(i.kcal)} kcal <small>approximate</small></p>` : ''}
+  ${showK && i.kcal ? `<p class="kcal" id="kchip">≈ ${esc(kText(i))} kcal <small>approximate</small></p>` : ''}
+  ${i.eggs ? `<h3>How are the eggs cooked?</h3><div class="opts">${EGG_OPTS.map(o => `<button type="button" class="opt${o === eggOpt(i) ? ' on' : ''}" data-egg="${o[0]}" data-id="${esc(id)}" aria-pressed="${o === eggOpt(i)}"><span>${o[1]}</span><small>${o[3] ? `+${rng(o[2], o[3])} kcal` : 'no extra'}</small></button>`).join('')}</div>
+  <p class="fine left">Sunny-side up: the eggs soak up only a little of the 20 g oil if you leave the rest in the pan.</p>` : ''}
   ${(i.portions || []).length ? `<h3>${i.cat === 'guide' ? 'Portion' : 'Your plate'}</h3><ul class="por">${i.portions.map(x => `<li><span dir="auto">${esc(x[0])}</span><b dir="auto">${amt(x[1])}</b></li>`).join('')}</ul>` : ''}
   ${(i.tips || []).length ? `<h3>Notes</h3><ul class="tips">${i.tips.map(t => `<li dir="auto">${esc(t)}</li>`).join('')}</ul>` : ''}
   <div class="acts"><button class="btn pri full" type="button" data-ate="${esc(id)}">${ic('plus')}I ate this</button><button class="btn soft" type="button" data-edit="${esc(id)}">Edit portions</button>
@@ -296,6 +314,7 @@ function openEditor(id, cat, presetName) {
   <p class="knote" id="knote" hidden>Calories updated from your new portions — you can still type your own number.</p>
   <fieldset><legend>Portions</legend><div id="rows">${((i.portions && i.portions.length) ? i.portions : [['', '']]).map(row).join('')}</div>
   <button type="button" class="btn soft sm" data-addrow>+ Add ingredient</button></fieldset>
+  <label class="chk"><input type="checkbox" name="eggs"${i.eggs ? ' checked' : ''}> Show egg cooking choices</label>
   <label>Notes <small>(one per line)</small><textarea name="tips" rows="3" dir="auto">${esc((i.tips || []).join('\n'))}</textarea></label>
   <div class="ph"><div class="pv" id="pv">${p ? `<img src="${esc(p)}" alt="">` : ic(i.icon)}</div>
   <div class="col"><label class="btn soft sm file">Choose a photo<input type="file" accept="image/*" id="pf"></label>
@@ -331,6 +350,7 @@ function saveForm(f) {
     name, alt: String(fd.get('alt') || '').trim(), cat: String(fd.get('cat') || cur),
     summary: String(fd.get('summary') || '').trim(), kcal: String(fd.get('kcal') || '').trim().replace(/\s*kcal$/i, ''),
     portions: pl.map((l, k) => [String(l).trim(), String(pa[k] || '').trim()]).filter(x => x[0] || x[1]),
+    eggs: fd.get('eggs') === 'on',
     tips: String(fd.get('tips') || '').split('\n').map(s => s.trim()).filter(Boolean)
   };
   let id = editing.id;
@@ -363,9 +383,16 @@ $('#tabs').innerHTML = TABS.map(c => `<a class="tab" href="#${c.id}" data-tab="$
 
 document.addEventListener('click', e => {
   if (e.target === sheetEl) { closeSheet(); return; }
-  const t = e.target.closest('[data-tab],[data-open],[data-add],[data-edit],[data-del],[data-reset],[data-hide],[data-restore],[data-close],[data-rm],[data-addrow],[data-hint],[data-kcal],[data-day],[data-goto],[data-pick],[data-log],[data-q],[data-quick],[data-ate],#prm');
+  const t = e.target.closest('[data-tab],[data-open],[data-add],[data-edit],[data-del],[data-reset],[data-hide],[data-restore],[data-close],[data-rm],[data-addrow],[data-hint],[data-kcal],[data-day],[data-goto],[data-pick],[data-log],[data-q],[data-quick],[data-ate],[data-egg],#prm');
   if (!t) return;
   const d = t.dataset;
+  if (d.egg) {
+    store.choice[d.id] = d.egg; persist();
+    const i = byId(d.id);
+    t.parentElement.querySelectorAll('.opt').forEach(b => { const on = b === t; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    const chip = $('#kchip'); if (chip && i) chip.innerHTML = `≈ ${esc(kText(i))} kcal <small>approximate</small>`;
+    render(); return;
+  }
   if (d.day) { const n = shift(day, +d.day); if (n <= today()) { day = n; render(); } return; }
   if (d.goto) { day = d.goto; render(); return; }
   if (d.pick) { openPicker(d.pick); return; }
