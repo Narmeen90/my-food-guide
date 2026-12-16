@@ -109,6 +109,15 @@ const DEFAULTS = [
     summary: '1 regular cup',
     portions: [['Latte', '1 regular / medium cup'], ['Sugar or syrup', 'Optional — 1 tsp']] },
 
+  { id: 's-wafer', cat: 'snacks', icon: 'chocolate', kcal: 'about 68', name: 'Chocolate wafer bar (blue pack)', alt: 'ويفر شوكولاتة',
+    summary: '1 small bar (13 g)',
+    portions: [['Chocolate wafer bar', '1 bar (13 g)']],
+    tips: ['From the pack: 68 kcal per 13 g bar.'] },
+  { id: 's-deemah', cat: 'snacks', icon: 'cookie', kcal: 'about 118', name: 'Deemah cardamom biscuit', alt: 'بسكويت ديمة بالهيل',
+    summary: '1 biscuit (half the pack)',
+    portions: [['Cardamom biscuit', '1 biscuit (about 28 g)']],
+    tips: ['From the pack: 420 kcal per 100 g. A 56 g pack holds 2 biscuits, so 1 biscuit is about 118 kcal.'] },
+
   /* ---------- Portion Guide ---------- */
   { id: 'g-bread', kcal: 'about 160', cat: 'guide', icon: 'bread', name: 'Bread', alt: 'خبز', summary: 'About 2 toast slices',
     portions: [['Portion', '60 g']] },

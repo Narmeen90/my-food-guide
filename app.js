@@ -223,6 +223,8 @@ const NUTR = [
   [/cheese|جبن/, { g: 2.8, slice: 60 }],
   [/mayo|مايونيز/, { g: 7, tsp: 35, tbsp: 100 }],
   [/nut|almond|pine|مكسرات|لوز|صنوبر/, { g: 6, tbsp: 50 }],
+  [/wafer|ويفر/, { g: 5.23, count: 68 }],
+  [/biscuit|بسكويت/, { g: 4.2 }],
   [/chocolate|شوكولا/, { g: 5.4, count: 35 }],
   [/egg(?!plant)|بيض/, { count: 75 }],
   [/yogh?urt|لبن|زبادي/, { g: 0.65, cup: 100, count: 100 }],
