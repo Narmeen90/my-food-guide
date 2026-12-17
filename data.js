@@ -75,9 +75,9 @@ const DEFAULTS = [
     tips: ['Your recipe: 4 potatoes, 3 small carrots, 1 onion, 2 garlic cloves, ¾ can sweet corn, 4 cups water, 1 Maggi cube, ½ cup low-fat milk, about 31 ml قشطة and 25 g butter.', 'The whole pot is about 1,100–1,200 kcal, so one bowl (a quarter) is about 280–300 kcal.', 'No toast or cheese? Set them to 0 when you log it.'] },
 
   /* ---------- Dinner ---------- */
-  { id: 'd-tuna', bread: 'arabic', kcal: 'about 300', cat: 'dinner', icon: 'sandwich', name: 'Tuna sandwich', alt: 'سندويشة تونا',
-    summary: '60 g bread + 1 small can tuna',
-    portions: [['Bread', '60 g'], ['Tuna (drained)', '1 small can (about 80–100 g)'], ['Lettuce, tomato, cucumber', 'As you like'], ['Mayo or yogurt', '1 tsp']],
+  { id: 'd-tuna', bread: 'arabic', mayo: 'tbsp', kcal: '255–280', cat: 'dinner', icon: 'sandwich', name: 'Tuna sandwich', alt: 'سندويشة تونا',
+    summary: '60 g bread + 1 small can tuna + light mayo',
+    portions: [['Bread', '60 g'], ['Tuna (drained)', '1 small can (about 80–100 g)'], ['Lettuce, tomato, cucumber', 'As you like'], ['Light mayonnaise (Heinz)', '15 g']],
     tips: ['Choose tuna in water, or drain the oil well.'] },
   { id: 'd-eggs', bread: 'toast', kcal: '300–320', eggs: true, cat: 'dinner', icon: 'egg', name: 'Eggs & toast', alt: 'بيض وتوست',
     summary: '2 eggs + 2 toast slices',
@@ -135,6 +135,9 @@ const DEFAULTS = [
     portions: [['Portion', '120–150 g']] },
   { id: 'g-cheese', kcal: '110–150', cat: 'guide', icon: 'cheese', name: 'Cheese', alt: 'جبنة', summary: 'About 2 slices',
     portions: [['Portion', '40–50 g']] },
+  { id: 'g-mayo', cat: 'guide', icon: 'jar', mayo: 'tbsp', kcal: '0', name: 'Light mayonnaise (Heinz)', alt: 'مايونيز خفيف', summary: '1 tbsp, about 30 kcal',
+    portions: [['Light mayonnaise (Heinz)', '15 g']],
+    tips: ['Label: 199 kcal per 100 g (Heinz Incredibly Light).'] },
   { id: 'g-pb', kcal: 'about 95', cat: 'guide', icon: 'jar', name: 'Peanut butter', alt: 'زبدة فول سوداني', summary: '1 level tablespoon',
     portions: [['Portion', '15–16 g']] },
   { id: 'g-nuts', kcal: 'about 120', cat: 'guide', icon: 'nuts', name: 'Nuts', alt: 'مكسرات', summary: 'A small handful',

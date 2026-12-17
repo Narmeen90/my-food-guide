@@ -41,11 +41,16 @@ const CHOICES = {
     { id: 'omelette', label: 'Omelette, no oil', short: 'Omelette', lo: 0, hi: 10 },
     { id: 'splash', label: 'Splash of oil (about 1 tsp)', short: 'Splash of oil', lo: 40, hi: 45 },
     { id: 'sunny', label: 'Sunny-side up in ~20 g oil, oil removed', short: 'Sunny-side up', lo: 20, hi: 50 }] },
-  bread: { q: 'Which bread?', note: 'Meals assume about 160 kcal of bread; the choice adjusts from there.', opts: [
+  mayo: { q: 'How much mayonnaise?', note: 'Heinz Incredibly Light: 199 kcal per 100 g, so 15 g (1 tbsp) is about 30 kcal.', re: /mayo|مايونيز/i, opts: [
+    { id: 'none', label: 'No mayo', short: 'No mayo', tag: 'no extra', row: ['Light mayonnaise (Heinz)', '0 g'], lo: 0, hi: 0 },
+    { id: 'tsp', label: '1 tsp (5 g)', short: '1 tsp mayo', tag: '≈ 10 kcal', row: ['Light mayonnaise (Heinz)', '5 g'], lo: 10, hi: 10 },
+    { id: 'tbsp', label: '1 tbsp (15 g) — usual', short: '1 tbsp mayo', tag: '≈ 30 kcal', row: ['Light mayonnaise (Heinz)', '15 g'], lo: 30, hi: 30 },
+    { id: 'two', label: '2 tbsp (30 g)', short: '2 tbsp mayo', tag: '≈ 60 kcal', row: ['Light mayonnaise (Heinz)', '30 g'], lo: 60, hi: 60 }] },
+  bread: { q: 'Which bread?', re: /bread|toast|خبز|توست/i, note: 'Meals assume about 160 kcal of bread; the choice adjusts from there.', opts: [
     { id: 'arabic', label: 'Arabic bread', tag: '60 g · ≈ 160–170 kcal', row: ['Arabic bread', '60 g'], lo: 0, hi: 10 },
     { id: 'toast', label: 'Toast', tag: '2 slices · ≈ 130–160 kcal', row: ['Toast', '2 slices'], lo: -30, hi: 0 }] }
 };
-const KINDS = ['eggs', 'bread'];
+const KINDS = ['eggs', 'bread', 'mayo'];
 const ckey = (i, k) => k === 'eggs' ? i.id : i.id + '|' + k;
 const defOf = (i, k) => typeof i[k] === 'string' ? i[k] : null;
 const pick = (i, k) => { const os = CHOICES[k].opts, v = store.choice[ckey(i, k)] || defOf(i, k); return os.find(o => o.id === v) || os[0]; };
@@ -56,18 +61,18 @@ function kOf(i) {
   return kindsOf(i).reduce((s, k) => { const o = pick(i, k); return [Math.max(0, s[0] + o.lo), Math.max(0, s[1] + o.hi)]; }, r);
 }
 const kText = i => kindsOf(i).length && parseK(i.kcal) ? rng(...kOf(i)) : (i.kcal || '');
-const chosenTags = i => kindsOf(i).map(k => { const o = pick(i, k); return (k === 'eggs' && o.id === 'boiled') || (k === 'bread' && o.id === (defOf(i, k) || 'arabic')) ? '' : (o.short || o.label); }).filter(Boolean);
+const chosenTags = i => kindsOf(i).map(k => { const o = pick(i, k); return o.id === (defOf(i, k) || CHOICES[k].opts[0].id) ? '' : (o.short || o.label); }).filter(Boolean);
 const choiceName = i => { const p = kindsOf(i).map(k => pick(i, k).short || pick(i, k).label); return p.length ? `${i.name} · ${p.join(', ')}` : i.name; };
+const rowIdx = (rows, k) => rows.findIndex(x => !/^(—|-|or\b)/i.test(x[0]) && CHOICES[k].re.test(x[0]));
 function rowsFor(i, ch) {
   const rows = (i.portions || []).map(x => [...x]);
-  if (!i.bread) return rows;
-  const o = CHOICES.bread.opts.find(x => x.id === (ch && ch.bread)) || CHOICES.bread.opts[0]; let done = false;
-  return rows.map(x => {
-    if (done || /^(—|-|or\b)/i.test(x[0]) || !/bread|toast|خبز|توست/i.test(x[0])) return x;
-    done = true; return [...o.row];
+  kindsOf(i).filter(k => CHOICES[k].re).forEach(k => {
+    const o = CHOICES[k].opts.find(x => x.id === (ch && ch[k])) || CHOICES[k].opts[0], n = rowIdx(rows, k);
+    if (n > -1) rows[n] = [...o.row]; else rows.push([...o.row]);
   });
+  return rows;
 }
-const plateRows = i => rowsFor(i, { bread: i.bread ? pick(i, 'bread').id : null });
+const plateRows = i => { const ch = {}; kindsOf(i).forEach(k => { ch[k] = pick(i, k).id; }); return rowsFor(i, ch); };
 const kc = i => showK && i.kcal ? `<span class="kc">≈ ${esc(kText(i))} kcal${chosenTags(i).map(t => ` · ${esc(t)}`).join('')}</span>` : '';
 const view = $('#view'), qi = $('#q'), qx = $('#qx');
 
@@ -102,7 +107,7 @@ function viewCat(c) {
 function viewGuide(c) {
   const list = all().filter(i => i.cat === 'guide');
   const hid = DEFAULTS.filter(d => d.cat === 'guide' && store.hidden.includes(d.id)).length;
-  return hint() + hero(c) + `<ul class="guide">${list.map(i => `<li><button class="card" type="button" data-open="${esc(i.id)}">${thumb(i)}<span class="txt"><span class="nm" dir="auto">${esc(i.name)}</span>${i.summary ? `<span class="alt" dir="auto">${esc(i.summary)}</span>` : ''}${kc(i)}</span><span class="amt" dir="auto">${esc((i.portions && i.portions[0] && i.portions[0][1]) || '')}</span></button></li>`).join('')}</ul>
+  return hint() + hero(c) + `<ul class="guide">${list.map(i => `<li><button class="card" type="button" data-open="${esc(i.id)}">${thumb(i)}<span class="txt"><span class="nm" dir="auto">${esc(i.name)}</span>${i.summary ? `<span class="alt" dir="auto">${esc(i.summary)}</span>` : ''}${kc(i)}</span><span class="amt" dir="auto">${esc((plateRows(i)[0] || [])[1] || '')}</span></button></li>`).join('')}</ul>
   <button class="add" type="button" data-add="guide">${ic('plus')}Add a portion</button>` +
   (hid ? `<button class="link" type="button" data-restore="guide">Show ${hid} hidden item${hid > 1 ? 's' : ''}</button>` : '') +
   `<div class="note"><h3>Building a plate</h3><p>One starch (bread, rice or potatoes) + one protein (meat, chicken or fish), then vegetables as you like.</p></div>
@@ -295,7 +300,7 @@ const NUTR = [
   [/labneh|لبنة/, { g: 1.7, tbsp: 50 }],
   [/jameed|جميد/, { ml: 1.3, g: 1.3 }],
   [/cheese|جبن/, { g: 2.8, slice: 60 }],
-  [/mayo|مايونيز/, { g: 7, tsp: 35, tbsp: 100 }],
+  [/mayo|مايونيز/, { g: 2, ml: 2, tsp: 10, tbsp: 30 }], // her Heinz light mayo: 199 kcal / 100 g
   [/nut|almond|pine|مكسرات|لوز|صنوبر/, { g: 6, tbsp: 50 }],
   [/wafer|ويفر/, { g: 5.23, count: 68 }],
   [/biscuit|بسكويت/, { g: 4.2 }],
@@ -412,6 +417,7 @@ function openEditor(id, cat, presetName) {
   <button type="button" class="btn soft sm" data-addrow>+ Add ingredient</button></fieldset>
   <label class="chk"><input type="checkbox" name="eggs"${i.eggs ? ' checked' : ''}> Show egg cooking choices</label>
   <label class="chk"><input type="checkbox" name="bread"${i.bread ? ' checked' : ''}> Show bread choices (Arabic bread / toast)</label>
+  <label class="chk"><input type="checkbox" name="mayo"${i.mayo ? ' checked' : ''}> Show mayonnaise choices</label>
   <label>Notes <small>(one per line)</small><textarea name="tips" rows="3" dir="auto">${esc((i.tips || []).join('\n'))}</textarea></label>
   <div class="ph"><div class="pv" id="pv">${p ? `<img src="${esc(p)}" alt="">` : ic(i.icon)}</div>
   <div class="col"><label class="btn soft sm file">Choose a photo<input type="file" accept="image/*" id="pf"></label>
@@ -449,6 +455,7 @@ function saveForm(f) {
     portions: pl.map((l, k) => [String(l).trim(), String(pa[k] || '').trim()]).filter(x => x[0] || x[1]),
     eggs: fd.get('eggs') === 'on',
     bread: fd.get('bread') === 'on' ? (defOf(editing, 'bread') || 'arabic') : false,
+    mayo: fd.get('mayo') === 'on' ? (defOf(editing, 'mayo') || 'tbsp') : false,
     tips: String(fd.get('tips') || '').split('\n').map(s => s.trim()).filter(Boolean)
   };
   let id = editing.id;
@@ -503,7 +510,7 @@ document.addEventListener('click', e => {
   }
   if (d.lch) {
     L.choices[d.lch] = d.v;
-    if (d.lch === 'bread') { const o = optOf('bread', d.v); const idx = L.rows.findIndex(x => !/^(—|-|or\b)/i.test(x[0]) && /bread|toast|خبز|توست/i.test(x[0])); if (idx > -1) L.rows[idx] = [...o.row]; lUpdate('rows'); }
+    if (CHOICES[d.lch].re) { const o = optOf(d.lch, d.v), idx = rowIdx(L.rows, d.lch); if (idx > -1) L.rows[idx] = [...o.row]; else L.rows.push([...o.row]); lUpdate('rows'); }
     lUpdate('ch'); return;
   }
   if (d.lsave !== undefined) { lSave(); return; }

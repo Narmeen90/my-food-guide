@@ -1,7 +1,7 @@
 /* My Food Guide — service worker.
    Online: always loads the newest version (and saves it for offline).
    Offline (or very slow network): uses the saved copy. */
-const CACHE = 'mfg-v16';
+const CACHE = 'mfg-v17';
 const ASSETS = [
   './', 'index.html', 'styles.css', 'app.js', 'data.js', 'icons.js', 'manifest.json',
   'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'
