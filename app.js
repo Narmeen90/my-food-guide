@@ -221,7 +221,8 @@ function openQuick(slot, e) {
 /* ---------- Log sheet: adjust ingredients for one entry ---------- */
 let L = null;
 const fmtNum = x => { const r = Math.round(x * 10) / 10, w = Math.floor(r); return Math.abs(r - w - 0.5) < 0.01 ? (w ? w : '') + '½' : String(r); };
-function stepAmt(s, dir) {
+const mid = x => { const p = x.split(/\s*[–-]\s*/).map(Number); return p.length > 1 ? (p[0] + p[1]) / 2 : p[0]; };
+function stepAmt(s, dir, ref) {
   const str = String(s || '').replace(/(\d)\s*½/g, '$1.5').replace(/½/g, '0.5');
   const m = str.match(/(\d+(?:\.\d+)?)(?:\s*[–-]\s*(\d+(?:\.\d+)?))?/);
   if (!m) return null;
@@ -230,9 +231,15 @@ function stepAmt(s, dir) {
   const cur = hi != null ? (lead + hi) / 2 : lead;
   const step = grams ? (cur >= 40 ? 10 : 5) : /^\s*(tbsp|tsp|cups?|ladles?)\b/.test(rest) ? 0.5 : 1;
   const nv = Math.max(0, Math.round((cur + dir * step) / step) * step);
-  const f = cur > 0 ? nv / cur : 0;
-  const tail = rest.replace(/\(([^)]*)\)/, (all, inner) => '(' + inner.replace(/\d+(?:\.\d+)?(?:\s*[–-]\s*\d+(?:\.\d+)?)?/, x => { const p = x.split(/\s*[–-]\s*/).map(Number); const v = p.length > 1 ? (p[0] + p[1]) / 2 : p[0]; return String(Math.round(v * f)); }) + ')');
-  return str.slice(0, m.index) + fmtNum(nv) + tail;
+  // Scale the amount in brackets, e.g. "1 bowl (about 250 g)", from the meal's original row so it never gets lost at 0.
+  const NUM = /\d+(?:\.\d+)?(?:\s*[–-]\s*\d+(?:\.\d+)?)?/;
+  let perUnit = null;
+  const r = String(ref || '').replace(/(\d)\s*½/g, '$1.5').replace(/½/g, '0.5'), rm = r.match(NUM), rp = r.match(/\(([^)]*)\)/);
+  if (rm && rp && rp[1].match(NUM) && mid(rm[0]) > 0) perUnit = mid(rp[1].match(NUM)[0]) / mid(rm[0]);
+  else { const sp = rest.match(/\(([^)]*)\)/); if (sp && sp[1].match(NUM) && cur > 0) perUnit = mid(sp[1].match(NUM)[0]) / cur; }
+  const tail = perUnit == null ? rest : rest.replace(/\(([^)]*)\)/, (all, inner) => '(' + inner.replace(NUM, () => String(Math.round(nv * perUnit))) + ')');
+  const noun = tail.replace(/^(\s*(?:small |medium |large )?)(bowl|biscuit|slice|piece|bar|roll|shot|cup|ladle|can|plate|egg)(s?)\b/i, (all, pre, w) => pre + w + (nv > 1 ? 's' : ''));
+  return str.slice(0, m.index) + fmtNum(nv) + noun;
 }
 const optOf = (k, id) => CHOICES[k].opts.find(o => o.id === id) || CHOICES[k].opts[0];
 function lKcal() {
@@ -265,7 +272,7 @@ function openLog(itemId, slot, k, entry) {
   if (!i) { if (entry) openQuick(entry.slot, entry); return; }
   const choices = {};
   kindsOf(i).forEach(x => { choices[x] = (entry && entry.choices && entry.choices[x]) || pick(i, x).id; });
-  L = { item: i, slot, day: k, choices, rows: entry && entry.rows ? entry.rows.map(r => [...r]) : rowsFor(i, choices), uid: entry ? entry.uid : null };
+  L = { item: i, slot, day: k, choices, ref: rowsFor(i, choices), rows: entry && entry.rows ? entry.rows.map(r => [...r]) : rowsFor(i, choices), uid: entry ? entry.uid : null };
   const when = k === today() ? 'Today' : fromKey(k).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' });
   sheet(`<p class="kicker">${entry ? 'Edit entry' : 'Add'} · ${when}</p>
   <h2 dir="auto">${esc(i.name)}</h2>${i.alt ? `<p class="alt" dir="auto">${esc(i.alt)}</p>` : ''}
@@ -315,20 +322,23 @@ const NUTR = [
   [/(meat|lamb|لحم).*(chicken|دجاج)|(chicken|دجاج).*(meat|lamb|لحم)/, { g: 2.0 }],
   [/lamb|meat|beef|لحم/, { g: 2.3 }],
   [/chicken|دجاج/, { g: 1.75 }],
+  [/peas|بازيلا/, { count: 180, bowl: 180, g: 0.7 }],
+  [/stew|يخنة/, { count: 120, bowl: 120, g: 0.5 }],
   [/rice|رز/, { g: 1.3, cup: 200 }],
   [/potato|بطاط/, { g: 0.9 }],
   [/stuffed|zucchini|كوسا|محشي/, { count: 90, piece: 90 }],
   [/vine|ورق/, { count: 35, roll: 35 }],
+  [/eggplant|cauliflower|باذنجان|زهرة/, { g: 1.1, plate: 220 }],
   [/toast|توست/, { slice: 80, count: 80, g: 2.7 }],
   [/bread|خبز|شراك|shrak/, { g: 2.7, slice: 80, count: 160 }],
   [/sugar-free|sugar free|دايت/, { g: 0.33, ml: 0.33, tbsp: 5, tsp: 2 }], // her syrup: 10 kcal / 30 ml
   [/sugar|syrup|honey|سكر|عسل/, { tsp: 16, tbsp: 48, g: 4 }]
 ];
-const UNIT = { slices: 'slice', pieces: 'piece', rolls: 'roll', cups: 'cup', shots: 'shot' };
+const UNIT = { slices: 'slice', pieces: 'piece', rolls: 'roll', cups: 'cup', shots: 'shot', bowls: 'bowl', plates: 'plate' };
 function parseAmt(s) {
   s = String(s || '').toLowerCase().replace(/(\d)\s*½/g, '$1.5').replace(/½/g, '0.5');
   let m = s.match(/\((?:about\s*)?([\d.]+)(?:\s*[–-]\s*([\d.]+))?\s*(g|ml)\)/);
-  if (!m) m = s.match(/([\d.]+)(?:\s*[–-]\s*([\d.]+))?\s*(g|ml|tbsp|tsp|slices?|pieces?|rolls?|cups?|shots?)?(?![a-z])/);
+  if (!m) m = s.match(/([\d.]+)(?:\s*[–-]\s*([\d.]+))?\s*(g|ml|tbsp|tsp|slices?|pieces?|rolls?|cups?|shots?|bowls?|plates?)?(?![a-z])/);
   if (!m) return null;
   const u = m[3] || 'count';
   return { lo: +m[1], hi: m[2] ? +m[2] : +m[1], unit: UNIT[u] || u };
@@ -505,12 +515,12 @@ document.addEventListener('click', e => {
   if (d.ate) { const i = byId(d.ate); if (i) openLog(i.id, slotFor(i), cur === 'today' ? day : today()); return; }
   if (d.entry) { const e = (log[day] || []).find(x => x.uid === d.entry); if (e) { if (e.item) openLog(e.item, e.slot, day, e); else openQuick(e.slot, e); } return; }
   if (d.ls) {
-    const n = +d.n, v = stepAmt(L.rows[n][1], +d.ls); if (v == null) return;
+    const n = +d.n, rr = L.ref && L.ref.find(x => x[0] === L.rows[n][0]), v = stepAmt(L.rows[n][1], +d.ls, rr ? rr[1] : null); if (v == null) return;
     L.rows[n][1] = v; const inp = document.querySelector(`[data-li="${n}"]`); if (inp) inp.value = v; lUpdate(); return;
   }
   if (d.lch) {
     L.choices[d.lch] = d.v;
-    if (CHOICES[d.lch].re) { const o = optOf(d.lch, d.v), idx = rowIdx(L.rows, d.lch); if (idx > -1) L.rows[idx] = [...o.row]; else L.rows.push([...o.row]); lUpdate('rows'); }
+    if (CHOICES[d.lch].re) { const o = optOf(d.lch, d.v), idx = rowIdx(L.rows, d.lch); if (idx > -1) L.rows[idx] = [...o.row]; else L.rows.push([...o.row]); L.ref = rowsFor(L.item, L.choices); lUpdate('rows'); }
     lUpdate('ch'); return;
   }
   if (d.lsave !== undefined) { lSave(); return; }
