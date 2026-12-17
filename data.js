@@ -9,10 +9,10 @@ const CATS = [
 
 const DEFAULTS = [
   /* ---------- Breakfast ---------- */
-  { id: 'b-eggs', bread: 'arabic', kcal: '300–320', eggs: true, cat: 'breakfast', icon: 'egg', name: 'Eggs & bread', alt: 'بيض وخبز',
+  { id: 'b-eggs', mayo: 'tbsp', bread: 'arabic', kcal: '300–320', eggs: true, cat: 'breakfast', icon: 'egg', name: 'Eggs & bread', alt: 'بيض وخبز',
     summary: '2 eggs + 60 g bread',
     portions: [['Eggs', '2'], ['Bread', '60 g'], ['Vegetables (cucumber, tomato)', 'As you like']],
-    tips: ['Choose how you cooked the eggs — the calories adjust for any oil.'] },
+    tips: ['Choose how you cooked the eggs — the calories adjust for any oil.', 'Mayo is set to your usual 15 g — pick “No mayo” on days without it.'] },
   { id: 'b-cheese', bread: 'arabic', kcal: '270–300', cat: 'breakfast', icon: 'cheese', name: 'Circassian cheese & bread', alt: 'جبنة شركسية وخبز',
     summary: '40–50 g cheese + 60 g bread',
     portions: [['جبنة شركسية', '40–50 g'], ['Bread', '60 g'], ['Vegetables', 'As you like']],
