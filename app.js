@@ -171,20 +171,91 @@ function logItem(i, slot, k) {
   const lbl = k === today() ? 'today' : fromKey(k).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
   toast(`Added to ${lbl}${r ? ` · ≈ ${rng(r[0], r[1])} kcal` : ''}`);
 }
+/* ---------- Targets, weekly balance and cycle (all saved on this phone) ---------- */
+const SKEY = 'mfg-settings-v1';
+let S = { target: 1600, floor: 1350, weekStart: 6, cycleOn: false, cycleLen: 28, flex: 100, starts: [] };
+try { const s = JSON.parse(ls.get(SKEY)); if (s && typeof s === 'object') S = { ...S, ...s }; } catch (e) {}
+const saveS = () => { if (!ls.set(SKEY, JSON.stringify(S))) toast('Couldn’t save on this device'); };
+const diffDays = (a, b) => Math.round((fromKey(b) - fromKey(a)) / 864e5);
+const weekStartKey = k => shift(k, -((fromKey(k).getDay() - S.weekStart + 7) % 7));
+const midOf = k => { const t = total(log[k] || []); return t.n ? (t.lo + t.hi) / 2 : null; };
+function cycleLen() {
+  const st = [...S.starts].sort(), gaps = [];
+  for (let n = 1; n < st.length; n++) { const g = diffDays(st[n - 1], st[n]); if (g >= 21 && g <= 40) gaps.push(g); }
+  const recent = gaps.slice(-3);
+  return recent.length ? Math.round(recent.reduce((x, y) => x + y, 0) / recent.length) : S.cycleLen;
+}
+function cycleInfo(k) {
+  if (!S.cycleOn || !S.starts.length) return null;
+  const st = [...S.starts].sort().filter(x => x <= k);
+  if (!st.length) return null;
+  const len = cycleLen(), dayN = diffDays(st[st.length - 1], k) + 1;
+  const toNext = len - dayN + 1;
+  const phase = dayN <= 5 ? 'period' : dayN >= len - 6 && dayN <= len ? 'pre' : Math.abs(dayN - (len - 14)) <= 1 ? 'ovulation' : dayN < len - 14 ? 'follicular' : dayN <= len ? 'luteal' : 'late';
+  return { dayN, len, toNext, phase, flex: phase === 'pre' };
+}
+const baseOf = k => { const c = cycleInfo(k); return S.target + (c && c.flex ? S.flex : 0); };
+function plan(k) {
+  const ws = weekStartKey(k), days = Array.from({ length: 7 }, (_, n) => shift(ws, n)), idx = days.indexOf(k);
+  const budget = days.reduce((s, d) => s + baseOf(d), 0);
+  let bal = 0; days.slice(0, idx).forEach(d => { const m = midOf(d); if (m != null) bal += baseOf(d) - m; });
+  const base = baseOf(k), raw = base + bal / (7 - idx);
+  const tgt = Math.round(Math.min(base + 300, Math.max(S.floor, raw)) / 10) * 10;
+  const eatenWeek = days.slice(0, idx + 1).reduce((s, d) => s + (midOf(d) || 0), 0);
+  return { days, tgt, base, budget, eatenWeek, bal, floored: raw < S.floor, capped: raw > base + 300 };
+}
+const PHASE = {
+  period: 'Period days', follicular: 'After your period', ovulation: 'Around ovulation',
+  luteal: 'Second half of your cycle', pre: 'The week before your period', late: 'Period may be due'
+};
+function cycleRow(k) {
+  if (!S.cycleOn) return `<div class="cyc"><p>Track your cycle to get a little extra flex in the week before your period.</p><button class="btn soft sm" type="button" data-settings>Set up</button></div>`;
+  const c = cycleInfo(k), logged = S.starts.includes(k);
+  const txt = !c ? 'Tap “Period started” on day 1 of your next period.'
+    : `<b>Cycle day ${c.dayN}</b> · ${PHASE[c.phase]}${c.toNext > 0 ? ` · next period in about ${c.toNext} day${c.toNext > 1 ? 's' : ''}` : ''}${c.flex ? `<br>Appetite may be higher now — your target includes +${S.flex} kcal.` : ''}`;
+  return `<div class="cyc"><p>${txt}</p><button class="btn ${logged ? 'ghost' : 'soft'} sm" type="button" data-period="${k}">${logged ? 'Undo period start' : 'Period started'}</button></div>`;
+}
+function openSettings() {
+  const st = [...S.starts].sort().reverse();
+  sheet(`<form id="st" class="ed" novalidate><h2>Targets & cycle</h2>
+  <label>Daily target (kcal)<input name="target" type="number" inputmode="numeric" min="1000" max="4000" step="10" value="${S.target}"></label>
+  <label>Never suggest below (kcal)<input name="floor" type="number" inputmode="numeric" min="1000" max="3000" step="10" value="${S.floor}"></label>
+  <label>Week starts on<select name="weekStart">${[[6, 'Saturday'], [0, 'Sunday'], [1, 'Monday']].map(([v, l]) => `<option value="${v}"${S.weekStart === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+  <label class="chk"><input type="checkbox" name="cycleOn"${S.cycleOn ? ' checked' : ''}> Track my cycle</label>
+  <label>Usual cycle length (days) <small>(learned from your dates once you log two)</small><input name="cycleLen" type="number" inputmode="numeric" min="21" max="40" value="${S.cycleLen}"></label>
+  <label>Extra in the week before your period<select name="flex">${[0, 100, 150, 200].map(v => `<option value="${v}"${S.flex === v ? ' selected' : ''}>${v ? `+${v} kcal a day` : 'None'}</option>`).join('')}</select></label>
+  ${st.length ? `<fieldset><legend>Period start dates</legend><ul class="dates">${st.map(x => `<li><span>${fromKey(x).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</span><button type="button" class="x" data-pdel="${x}" aria-label="Remove this date">×</button></li>`).join('')}</ul></fieldset>` : ''}
+  <p class="fine left">Weekly balance: if one day runs high, the extra is spread over the rest of the week — never below your floor, and never more than 300 kcal above your normal target.</p>
+  <div class="acts"><button class="btn pri" type="submit">Save</button><button class="btn ghost" type="button" data-close>Cancel</button></div></form>`);
+}
+
 function viewToday() {
   const k = day, isToday = k === today(), list = log[k] || [], t = total(list), d = fromKey(k);
   const name = isToday ? 'Today' : k === shift(today(), -1) ? 'Yesterday' : d.toLocaleDateString('en-GB', { weekday: 'long' });
-  const days = Array.from({ length: 7 }, (_, n) => shift(today(), n - 6));
-  const mids = days.map(x => { const s = total(log[x] || []); return (s.lo + s.hi) / 2; });
-  const max = Math.max(1, ...mids);
+  const P = plan(k), days = P.days;
+  const mids = days.map(x => midOf(x) || 0);
+  const max = Math.max(1, ...mids, ...days.map(baseOf));
+  const eaten = t.n ? (t.lo + t.hi) / 2 : 0, left = P.tgt - eaten, pct = Math.min(100, Math.round(eaten / P.tgt * 100));
+  const wpct = Math.min(100, Math.round(P.eatenWeek / P.budget * 100));
+  const note = P.floored ? `Earlier days ran high — today’s target stays at your ${fmt(S.floor)} floor and the rest is spread over the week.`
+    : P.capped ? 'You’ve eaten less than planned this week — a little extra is fine today.'
+    : P.bal < -50 ? `Spreading earlier extra over the rest of the week: about ${fmt(-P.bal / (7 - days.indexOf(k)))} less a day.`
+    : P.bal > 50 ? `You have about ${fmt(P.bal / (7 - days.indexOf(k)))} kcal a day to spare this week.` : '';
   const ent = e => `<li class="ent"><button type="button" class="et" data-entry="${esc(e.uid)}" aria-label="Adjust ${esc(e.name)}"><span class="nm" dir="auto">${esc(e.name)}</span><span class="kc">${e.lo != null ? `≈ ${rng(e.lo * e.qty, e.hi * e.qty)} kcal` : 'No calories set'}${e.qty !== 1 ? ` · ${qtyTxt(e.qty)} portions` : ''}${e.adj ? ' · adjusted' : ''} · <u>edit</u></span></button>
     <div class="qty"><button type="button" data-q="-1" data-u="${esc(e.uid)}" aria-label="Less">−</button><span>${qtyTxt(e.qty)}</span><button type="button" data-q="1" data-u="${esc(e.uid)}" aria-label="More">+</button></div></li>`;
   return hint() + `<section class="day"><button class="nav" type="button" data-day="-1" aria-label="Previous day">‹</button>
   <div><p class="ar">${d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</p><h2>${name}</h2></div>
   <button class="nav" type="button" data-day="1" aria-label="Next day"${isToday ? ' disabled' : ''}>›</button></section>
-  <section class="tot"><p>Approximately eaten</p><b>≈ ${t.n ? rng(t.lo, t.hi) : '0'} kcal</b>
+  <section class="tot"><div class="toth"><p>Approximately eaten</p><button class="gear" type="button" data-settings aria-label="Targets and cycle settings">Targets & cycle</button></div>
+  <b>≈ ${t.n ? rng(t.lo, t.hi) : '0'} kcal</b>
   <p class="sm">${t.n ? `${t.n} item${t.n > 1 ? 's' : ''}${t.miss ? ` · ${t.miss} without calories` : ''}` : 'Tap “Add” below or “I ate this” on any meal.'}</p>
-  <div class="week">${days.map((x, n) => `<button type="button" class="wd${x === k ? ' on' : ''}" data-goto="${x}" aria-label="${fromKey(x).toLocaleDateString('en-GB', { weekday: 'long' })}${mids[n] ? `, about ${fmt(mids[n])} kcal` : ''}"><i style="height:${Math.max(6, Math.round(mids[n] / max * 64))}px"></i>${fromKey(x).toLocaleDateString('en-GB', { weekday: 'narrow' })}</button>`).join('')}</div></section>` +
+  <div class="goal"><div class="gl"><span>Target ${isToday ? 'today' : 'this day'} ≈ <b>${fmt(P.tgt)}</b></span><span>${left >= 0 ? `≈ ${fmt(left)} left` : `≈ ${fmt(-left)} over`}</span></div>
+  <div class="bar"><i style="width:${pct}%"${left < 0 ? ' class="over"' : ''}></i></div>
+  <div class="gl"><span>This week ≈ ${fmt(P.eatenWeek)} of ${fmt(P.budget)}</span><span>${Math.round(P.eatenWeek / P.budget * 100)}%</span></div>
+  <div class="bar wk"><i style="width:${wpct}%"></i></div>
+  ${note ? `<p class="sm gnote">${note}</p>` : ''}</div>
+  <div class="week">${days.map((x, n) => { const c = cycleInfo(x), fut = x > today(); return `<button type="button" class="wd${x === k ? ' on' : ''}${mids[n] > baseOf(x) * 1.1 ? ' hi' : ''}" data-goto="${x}"${fut ? ' disabled' : ''} aria-label="${fromKey(x).toLocaleDateString('en-GB', { weekday: 'long' })}${mids[n] ? `, about ${fmt(mids[n])} kcal` : ''}"><i style="height:${Math.max(6, Math.round(mids[n] / max * 64))}px"></i>${fromKey(x).toLocaleDateString('en-GB', { weekday: 'narrow' })}${c && (c.phase === 'period' || c.flex) ? `<em class="${c.phase === 'period' ? 'pd' : 'fx'}"></em>` : '<em></em>'}</button>`; }).join('')}</div>
+  ${cycleRow(k)}</section>` +
   SLOTS.map(s => {
     const c = catOf(s), es = list.filter(e => e.slot === s), st = total(es);
     return `<section class="slot"><div class="sh"><h3>${c.label}</h3><span>${es.length && st.hi ? `≈ ${rng(st.lo, st.hi)} kcal` : ''}</span></div>
@@ -498,7 +569,7 @@ $('#tabs').innerHTML = TABS.map(c => `<a class="tab" href="#${c.id}" data-tab="$
 
 document.addEventListener('click', e => {
   if (e.target === sheetEl) { closeSheet(); return; }
-  const t = e.target.closest('[data-tab],[data-open],[data-add],[data-edit],[data-del],[data-reset],[data-hide],[data-restore],[data-close],[data-rm],[data-addrow],[data-hint],[data-kcal],[data-day],[data-goto],[data-pick],[data-log],[data-q],[data-quick],[data-ate],[data-ch],[data-entry],[data-ls],[data-lch],[data-lsave],[data-ldel],#prm');
+  const t = e.target.closest('[data-tab],[data-open],[data-add],[data-edit],[data-del],[data-reset],[data-hide],[data-restore],[data-close],[data-rm],[data-addrow],[data-hint],[data-kcal],[data-day],[data-goto],[data-pick],[data-log],[data-q],[data-quick],[data-ate],[data-ch],[data-entry],[data-ls],[data-lch],[data-lsave],[data-ldel],[data-settings],[data-period],[data-pdel],#prm');
   if (!t) return;
   const d = t.dataset;
   if (d.ch) {
@@ -508,6 +579,13 @@ document.addEventListener('click', e => {
     requestAnimationFrame(() => requestAnimationFrame(() => { panel.scrollTop = st; }));
     return;
   }
+  if (d.settings !== undefined) { openSettings(); return; }
+  if (d.period) {
+    if (S.starts.includes(d.period)) { S.starts = S.starts.filter(x => x !== d.period); toast('Removed'); }
+    else { S.starts.push(d.period); S.cycleOn = true; toast('Saved — cycle day 1'); }
+    saveS(); render(); return;
+  }
+  if (d.pdel) { S.starts = S.starts.filter(x => x !== d.pdel); saveS(); t.closest('li').remove(); render(); return; }
   if (d.day) { const n = shift(day, +d.day); if (n <= today()) { day = n; render(); } return; }
   if (d.goto) { day = d.goto; render(); return; }
   if (d.pick) { openPicker(d.pick); return; }
@@ -577,6 +655,17 @@ document.addEventListener('change', async e => {
   e.target.value = '';
 });
 document.addEventListener('submit', e => {
+  if (e.target.id === 'st') {
+    e.preventDefault();
+    const f = e.target, num = (n, lo, hi, dflt) => { const v = Math.round(+f.elements.namedItem(n).value); return v >= lo && v <= hi ? v : dflt; };
+    S.target = num('target', 1000, 4000, S.target);
+    S.floor = Math.min(num('floor', 1000, 3000, S.floor), S.target);
+    S.weekStart = +f.elements.namedItem('weekStart').value;
+    S.cycleOn = f.elements.namedItem('cycleOn').checked;
+    S.cycleLen = num('cycleLen', 21, 40, S.cycleLen);
+    S.flex = +f.elements.namedItem('flex').value;
+    saveS(); closeSheet(); render(); toast('Saved'); return;
+  }
   if (e.target.id === 'ed') { e.preventDefault(); saveForm(e.target); }
   if (e.target.id === 'qa') {
     e.preventDefault();
