@@ -378,6 +378,8 @@ const NUTR = [
   [/ghee|butter|سمن|زبدة/, { g: 9, tbsp: 115, tsp: 38 }],
   [/pesto|بيستو/, { g: 3.66, tbsp: 55, tsp: 18 }], // her jar: 366 kcal / 100 g
   [/soup|شوربة/, { count: 290, bowl: 290 }],
+  [/makdous|maqdous|مكدوس/, { count: 100, piece: 100 }],
+  [/lasagn|لازانيا/, { g: 1.9 }],
   [/hummus|حمص/, { g: 1.7, tbsp: 27 }],
   [/labneh|لبنة/, { g: 1.7, tbsp: 50 }],
   [/jameed|جميد/, { ml: 1.3, g: 1.3 }],

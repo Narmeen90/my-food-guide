@@ -31,6 +31,11 @@ const DEFAULTS = [
     portions: [['Circassian cheese', '50 g'], ['Pesto', '15 g'], ['Arabic bread', '60 g'], ['Vegetables', 'As you like']],
     tips: ['Your pesto jar: 366 kcal per 100 g, so 15 g is about 55 kcal.', 'Calories also depend on the cheese.'] },
 
+  { id: 'b-makdous', cat: 'breakfast', icon: 'eggplant', bread: 'arabic', kcal: '340–390', name: 'Makdous & bread', alt: 'مكدوس وخبز',
+    summary: '2 makdous + 60 g bread',
+    portions: [['Makdous (مكدوس), oil drained', '2 pieces'], ['Arabic bread', '60 g'], ['Vegetables', 'As you like']],
+    tips: ['Each makdous is about 90–110 kcal with the oil drained off.', 'Oil left on adds up fast — every teaspoon is about 40 kcal more.'] },
+
   /* ---------- Lunch ---------- */
   { id: 'l-maqluba', kcal: '600–750', cat: 'lunch', icon: 'maqluba', name: 'مقلوبة', alt: 'Maqluba',
     summary: '120 g rice + 120–150 g chicken or meat + vegetables',
@@ -73,6 +78,11 @@ const DEFAULTS = [
     summary: '1 bowl soup + 2 toast slices with cheese',
     portions: [['Creamy potato soup (pot makes about 4 bowls)', '1 bowl'], ['Toast', '2 slices'], ['Cheese on the toast', '40–50 g']],
     tips: ['Your recipe: 4 potatoes, 3 small carrots, 1 onion, 2 garlic cloves, ¾ can sweet corn, 4 cups water, 1 Maggi cube, ½ cup low-fat milk, about 31 ml قشطة and 25 g butter.', 'The whole pot is about 1,100–1,200 kcal, so one bowl (a quarter) is about 280–300 kcal.', 'No toast or cheese? Set them to 0 when you log it.'] },
+
+  { id: 'l-lasagna', cat: 'lunch', icon: 'lasagna', kcal: '420–520', name: 'Lasagna', alt: 'لازانيا',
+    summary: '1 piece (about 250 g) + salad',
+    portions: [['Lasagna (لازانيا)', '1 piece (about 250 g)'], ['Salad', 'As you like']],
+    tips: ['Homemade meat lasagna with béchamel is about 170–210 kcal per 100 g.', 'A piece about the size of your hand, 4–5 cm tall, is roughly 250 g.'] },
 
   /* ---------- Dinner ---------- */
   { id: 'd-tuna', bread: 'arabic', mayo: 'tbsp', kcal: '255–280', cat: 'dinner', icon: 'sandwich', name: 'Tuna sandwich', alt: 'سندويشة تونا',
@@ -124,7 +134,7 @@ const DEFAULTS = [
     portions: [['Cardamom biscuit', '1 biscuit (about 28 g)']],
     tips: ['From the pack: 420 kcal per 100 g. A 56 g pack holds 2 biscuits, so 1 biscuit is about 118 kcal.'] },
 
-  { id: 's-habash', cat: 'snacks', icon: 'nuts', kcal: '450–520', name: 'حبشتكانات', alt: 'Mixed snacking — a bit of everything',
+  { id: 's-habash', cat: 'snacks', icon: 'nuts', kcal: '450–520', name: 'Habshtakant', alt: 'حبشتكانات · mixed snacking, a bit of everything',
     summary: 'Chocolate + chips + a handful of nuts',
     portions: [['Chocolate', '1 small bar (about 25 g)'], ['Chips', '2 handfuls (about 30 g)'], ['Nuts (مكسرات)', '1 handful (about 30 g)']],
     tips: ['An average for a grazing session: chocolate about 135, chips about 160, nuts about 180 kcal.', 'When you log it, use − / + for what you actually had, or set a line to 0.'] },

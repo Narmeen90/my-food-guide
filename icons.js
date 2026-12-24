@@ -35,5 +35,6 @@ const ICONS = {
   chocolate: '<rect class="s" x="16" y="10" width="32" height="44" rx="3"/><path d="M16 25h32M16 40h32M32 10v44"/>',
   cookie: '<circle class="s" cx="32" cy="32" r="20"/><circle cx="25" cy="26" r="1.8"/><circle cx="37" cy="24" r="1.8"/><circle cx="40" cy="36" r="1.8"/><circle cx="28" cy="39" r="1.8"/><circle cx="33" cy="31" r="1.5"/>',
   soup: '<path class="s" d="M9 30h46c0 13-10 22-23 22S9 43 9 30z"/><path d="M24 22c-2-3 2-5 0-8M32 22c-2-3 2-5 0-8M40 22c-2-3 2-5 0-8"/><path d="M20 52h24"/>',
+  lasagna: '<rect class="s" x="10" y="18" width="44" height="30" rx="5"/><path d="M10 28c4-3 7 3 11 0s7 3 11 0 7 3 11 0 7 3 11 0M10 38c4-3 7 3 11 0s7 3 11 0 7 3 11 0 7 3 11 0"/>',
   latte: '<path class="s" d="M12 26h34v11c0 10-8 16-17 16s-17-6-17-16z"/><path d="M46 30h4c5 0 5 11 0 11h-6"/><path d="M29 34c-2-3-6-1-4 2l4 4 4-4c2-3-2-5-4-2z"/><path d="M23 19c-2-3 2-5 0-8M33 19c-2-3 2-5 0-8"/>'
 };
