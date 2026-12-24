@@ -309,7 +309,7 @@ function stepAmt(s, dir, ref) {
   if (rm && rp && rp[1].match(NUM) && mid(rm[0]) > 0) perUnit = mid(rp[1].match(NUM)[0]) / mid(rm[0]);
   else { const sp = rest.match(/\(([^)]*)\)/); if (sp && sp[1].match(NUM) && cur > 0) perUnit = mid(sp[1].match(NUM)[0]) / cur; }
   const tail = perUnit == null ? rest : rest.replace(/\(([^)]*)\)/, (all, inner) => '(' + inner.replace(NUM, () => String(Math.round(nv * perUnit))) + ')');
-  const noun = tail.replace(/^(\s*(?:small |medium |large )?)(bowl|biscuit|slice|piece|bar|roll|shot|cup|ladle|can|plate|egg)(s?)\b/i, (all, pre, w) => pre + w + (nv > 1 ? 's' : ''));
+  const noun = tail.replace(/^(\s*(?:small |medium |large )?)(bowl|biscuit|slice|piece|bar|roll|shot|cup|ladle|can|plate|egg|handful)(s?)\b/i, (all, pre, w) => pre + w + (nv > 1 ? 's' : ''));
   return str.slice(0, m.index) + fmtNum(nv) + noun;
 }
 const optOf = (k, id) => CHOICES[k].opts.find(o => o.id === id) || CHOICES[k].opts[0];
@@ -384,6 +384,7 @@ const NUTR = [
   [/cheese|جبن/, { g: 2.8, slice: 60 }],
   [/mayo|مايونيز/, { g: 2, ml: 2, tsp: 10, tbsp: 30 }], // her Heinz light mayo: 199 kcal / 100 g
   [/nut|almond|pine|مكسرات|لوز|صنوبر/, { g: 6, tbsp: 50 }],
+  [/chips|crisps|شيبس/, { g: 5.4 }],
   [/wafer|ويفر/, { g: 5.23, count: 68 }],
   [/biscuit|بسكويت/, { g: 4.2 }],
   [/chocolate|شوكولا/, { g: 5.4, count: 35 }],

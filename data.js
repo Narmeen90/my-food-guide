@@ -124,6 +124,11 @@ const DEFAULTS = [
     portions: [['Cardamom biscuit', '1 biscuit (about 28 g)']],
     tips: ['From the pack: 420 kcal per 100 g. A 56 g pack holds 2 biscuits, so 1 biscuit is about 118 kcal.'] },
 
+  { id: 's-habash', cat: 'snacks', icon: 'nuts', kcal: '450–520', name: 'حبشتكانات', alt: 'Mixed snacking — a bit of everything',
+    summary: 'Chocolate + chips + a handful of nuts',
+    portions: [['Chocolate', '1 small bar (about 25 g)'], ['Chips', '2 handfuls (about 30 g)'], ['Nuts (مكسرات)', '1 handful (about 30 g)']],
+    tips: ['An average for a grazing session: chocolate about 135, chips about 160, nuts about 180 kcal.', 'When you log it, use − / + for what you actually had, or set a line to 0.'] },
+
   /* ---------- Portion Guide ---------- */
   { id: 'g-bread', kcal: 'about 160', cat: 'guide', icon: 'bread', name: 'Bread', alt: 'خبز', summary: 'About 2 toast slices',
     portions: [['Portion', '60 g']] },
