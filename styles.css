@@ -226,7 +226,7 @@ legend{font-weight:600;font-size:14px;color:var(--muted);margin-bottom:6px;paddi
 .cyc .btn{background:var(--card);color:var(--sage-d);border:0;width:100%}
 .cyc .btn.ghost{color:var(--muted)}
 .chs{display:grid;gap:8px;margin:14px 0 4px}
-.chsel{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px 6px 4px 14px}
+.chsel{display:grid;grid-template-columns:58px minmax(0,1fr) auto;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px 6px 4px 14px}
 .chsel span{font-weight:600;font-size:14px;color:var(--sage-d)}
 .chsel select{-webkit-appearance:none;appearance:none;border:0;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%235C775F' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 10px center;font-size:16px;min-height:46px;padding:0 30px 0 0;color:var(--ink);width:100%;text-overflow:ellipsis}
 .chk-kc{font-style:normal;font-size:13px;font-weight:600;color:var(--sage-d);background:var(--sage-l);border-radius:999px;padding:5px 10px;white-space:nowrap}

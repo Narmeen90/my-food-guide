@@ -46,11 +46,15 @@ const CHOICES = {
     { dd: '1 tsp (5 g) · 10', id: 'tsp', label: '1 tsp (5 g)', short: '1 tsp mayo', tag: '≈ 10 kcal', row: ['Light mayonnaise (Heinz)', '5 g'], lo: 10, hi: 10 },
     { dd: '1 tbsp (15 g) · 30', id: 'tbsp', label: '1 tbsp (15 g) — usual', short: '1 tbsp mayo', tag: '≈ 30 kcal', row: ['Light mayonnaise (Heinz)', '15 g'], lo: 30, hi: 30 },
     { dd: '2 tbsp (30 g) · 60', id: 'two', label: '2 tbsp (30 g)', short: '2 tbsp mayo', tag: '≈ 60 kcal', row: ['Light mayonnaise (Heinz)', '30 g'], lo: 60, hi: 60 }] },
+  cheese: { q: 'Add جبنة شركسية?', note: 'Circassian cheese is about 270–280 kcal per 100 g.', re: /cheese|جبن/i, opts: [
+    { id: 'none', label: 'No cheese', dd: 'No cheese', row: ['جبنة شركسية', '0 g'], lo: 0, hi: 0 },
+    { id: 'slice', label: '1 slice (20 g)', dd: '1 slice · 55', row: ['جبنة شركسية', '20 g'], lo: 55, hi: 55 },
+    { id: 'two', label: '2 slices (40–50 g)', dd: '2 slices · 110–140', row: ['جبنة شركسية', '40–50 g'], lo: 110, hi: 140 }] },
   bread: { q: 'Which bread?', re: /bread|toast|خبز|توست/i, note: 'Meals assume about 160 kcal of bread; the choice adjusts from there.', opts: [
     { dd: 'Arabic bread · 160–170', id: 'arabic', label: 'Arabic bread', tag: '60 g · ≈ 160–170 kcal', row: ['Arabic bread', '60 g'], lo: 0, hi: 10 },
     { dd: 'Toast · 130–160', id: 'toast', label: 'Toast', tag: '2 slices · ≈ 130–160 kcal', row: ['Toast', '2 slices'], lo: -30, hi: 0 }] }
 };
-const KINDS = ['eggs', 'bread', 'mayo'];
+const KINDS = ['eggs', 'bread', 'mayo', 'cheese'];
 const ckey = (i, k) => k === 'eggs' ? i.id : i.id + '|' + k;
 const defOf = (i, k) => typeof i[k] === 'string' ? i[k] : null;
 const pick = (i, k) => { const os = CHOICES[k].opts, v = store.choice[ckey(i, k)] || defOf(i, k); return os.find(o => o.id === v) || os[0]; };
@@ -68,7 +72,8 @@ function rowsFor(i, ch) {
   const rows = (i.portions || []).map(x => [...x]);
   kindsOf(i).filter(k => CHOICES[k].re).forEach(k => {
     const o = CHOICES[k].opts.find(x => x.id === (ch && ch[k])) || CHOICES[k].opts[0], n = rowIdx(rows, k);
-    if (n > -1) rows[n] = [...o.row]; else rows.push([...o.row]);
+    if (n > -1) { if (o.id === 'none') rows.splice(n, 1); else rows[n] = [...o.row]; }
+    else if (o.id !== 'none') rows.push([...o.row]);
   });
   return rows;
 }
@@ -337,7 +342,7 @@ const lrow = (r, n) => {
   const can = stepAmt(r[1], 1) != null;
   return `<li class="lr"><span class="ll" dir="auto">${esc(r[0])}</span><div class="lc">${can ? `<button type="button" data-ls="-1" data-n="${n}" aria-label="Less ${esc(r[0])}">−</button>` : ''}<input value="${esc(r[1])}" data-li="${n}" dir="auto" aria-label="Amount of ${esc(r[0])}" autocomplete="off">${can ? `<button type="button" data-ls="1" data-n="${n}" aria-label="More ${esc(r[0])}">+</button>` : ''}</div></li>`;
 };
-const SHORTQ = { eggs: 'Eggs', bread: 'Bread', mayo: 'Mayo' };
+const SHORTQ = { eggs: 'Eggs', bread: 'Bread', mayo: 'Mayo', cheese: 'Cheese' };
 const optParts = o => { const p = (o.dd || `${o.short || o.label} · ${o.hi ? `+${rng(o.lo, o.hi)}` : 'no extra'}`).split(' · '); return [p[0], (p[1] || '').replace(/ kcal$/, '')]; };
 const optText = o => optParts(o)[0];
 const choiceSelects = (kinds, curOf, attr) => kinds.length ? `<div class="chs">${kinds.map(k => { const cur = optOf(k, curOf(k)), kc = optParts(cur)[1]; return `<label class="chsel"><span>${SHORTQ[k]}</span><select ${attr}="${k}" aria-label="${CHOICES[k].q}">${CHOICES[k].opts.map(o => `<option value="${o.id}"${o.id === cur.id ? ' selected' : ''}>${optText(o)}</option>`).join('')}</select><em class="chk-kc">${kc === 'no extra' ? 'no extra' : `${kc} kcal`}</em></label>`; }).join('')}</div>` : '';
@@ -506,6 +511,7 @@ function openEditor(id, cat, presetName) {
   <label class="chk"><input type="checkbox" name="eggs"${i.eggs ? ' checked' : ''}> Show egg cooking choices</label>
   <label class="chk"><input type="checkbox" name="bread"${i.bread ? ' checked' : ''}> Show bread choices (Arabic bread / toast)</label>
   <label class="chk"><input type="checkbox" name="mayo"${i.mayo ? ' checked' : ''}> Show mayonnaise choices</label>
+  <label class="chk"><input type="checkbox" name="cheese"${i.cheese ? ' checked' : ''}> Show جبنة شركسية choices</label>
   <label>Notes <small>(one per line)</small><textarea name="tips" rows="3" dir="auto">${esc((i.tips || []).join('\n'))}</textarea></label>
   <div class="ph"><div class="pv" id="pv">${p ? `<img src="${esc(p)}" alt="">` : ic(i.icon)}</div>
   <div class="col"><label class="btn soft sm file">Choose a photo<input type="file" accept="image/*" id="pf"></label>
@@ -544,6 +550,7 @@ function saveForm(f) {
     eggs: fd.get('eggs') === 'on',
     bread: fd.get('bread') === 'on' ? (defOf(editing, 'bread') || 'arabic') : false,
     mayo: fd.get('mayo') === 'on' ? (defOf(editing, 'mayo') || 'tbsp') : false,
+    cheese: fd.get('cheese') === 'on' ? (defOf(editing, 'cheese') || 'none') : false,
     tips: String(fd.get('tips') || '').split('\n').map(s => s.trim()).filter(Boolean)
   };
   let id = editing.id;
@@ -658,7 +665,7 @@ document.addEventListener('change', async e => {
   if (t.dataset && t.dataset.lchs && L) {
     const k = t.dataset.lchs; L.choices[k] = t.value;
     const tag = t.parentElement.querySelector('.chk-kc'); if (tag) { const kc = optParts(optOf(k, t.value))[1]; tag.textContent = kc === 'no extra' ? 'no extra' : `${kc} kcal`; }
-    if (CHOICES[k].re) { const o = optOf(k, t.value), idx = rowIdx(L.rows, k); if (idx > -1) L.rows[idx] = [...o.row]; else L.rows.push([...o.row]); L.ref = rowsFor(L.item, L.choices); lUpdate('rows'); }
+    if (CHOICES[k].re) { const o = optOf(k, t.value), idx = rowIdx(L.rows, k); if (o.id === 'none') { if (idx > -1) L.rows.splice(idx, 1); } else if (idx > -1) L.rows[idx] = [...o.row]; else L.rows.push([...o.row]); L.ref = rowsFor(L.item, L.choices); lUpdate('rows'); }
     else lUpdate();
     return;
   }

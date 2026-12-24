@@ -9,7 +9,7 @@ const CATS = [
 
 const DEFAULTS = [
   /* ---------- Breakfast ---------- */
-  { id: 'b-eggs', mayo: 'tbsp', bread: 'arabic', kcal: '300–320', eggs: true, cat: 'breakfast', icon: 'egg', name: 'Eggs & bread', alt: 'بيض وخبز',
+  { id: 'b-eggs', cheese: 'none', mayo: 'tbsp', bread: 'arabic', kcal: '300–320', eggs: true, cat: 'breakfast', icon: 'egg', name: 'Eggs & bread', alt: 'بيض وخبز',
     summary: '2 eggs + 60 g bread',
     portions: [['Eggs', '2'], ['Bread', '60 g'], ['Vegetables (cucumber, tomato)', 'As you like']],
     tips: ['Choose how you cooked the eggs — the calories adjust for any oil. Scrambled and omelette mean no oil; sunny-side means fried in ~20 g oil with the extra oil left in the pan.', 'Mayo is set to your usual 15 g — pick “No mayo” on days without it.'] },
@@ -89,7 +89,7 @@ const DEFAULTS = [
     summary: '60 g bread + 1 small can tuna + light mayo',
     portions: [['Bread', '60 g'], ['Tuna (drained)', '1 small can (about 80–100 g)'], ['Lettuce, tomato, cucumber', 'As you like'], ['Light mayonnaise (Heinz)', '15 g']],
     tips: ['Choose tuna in water, or drain the oil well.'] },
-  { id: 'd-eggs', bread: 'toast', kcal: '300–320', eggs: true, cat: 'dinner', icon: 'egg', name: 'Eggs & toast', alt: 'بيض وتوست',
+  { id: 'd-eggs', cheese: 'none', bread: 'toast', kcal: '300–320', eggs: true, cat: 'dinner', icon: 'egg', name: 'Eggs & toast', alt: 'بيض وتوست',
     summary: '2 eggs + 2 toast slices',
     portions: [['Eggs', '2'], ['Toast', '2 slices (about 60 g)'], ['Vegetables', 'As you like']],
     tips: ['Choose how you cooked the eggs — the calories adjust for any oil.'] },
