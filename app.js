@@ -37,18 +37,18 @@ let showK = ls.get('mfg-kcal') !== '0';
 const CHOICES = {
   eggs: { q: 'How are the eggs cooked?', note: 'Sunny-side up: the eggs soak up only a little of the 20 g oil if you leave the rest in the pan.', opts: [
     { id: 'boiled', label: 'Boiled', dd: 'Boiled · no extra', lo: 0, hi: 0 },
-    { id: 'scrambled', label: 'Scrambled, no oil', short: 'Scrambled', dd: 'Scrambled, no oil · +0–10', lo: 0, hi: 10 },
-    { id: 'omelette', label: 'Omelette, no oil', short: 'Omelette', dd: 'Omelette, no oil · +0–10', lo: 0, hi: 10 },
+    { id: 'scrambled', label: 'Scrambled, no oil', short: 'Scrambled', dd: 'Scrambled · +0–10', lo: 0, hi: 10 },
+    { id: 'omelette', label: 'Omelette, no oil', short: 'Omelette', dd: 'Omelette · +0–10', lo: 0, hi: 10 },
     { id: 'splash', label: 'Splash of oil (about 1 tsp)', short: 'Splash of oil', dd: 'Splash of oil · +40–45', lo: 40, hi: 45 },
-    { id: 'sunny', label: 'Sunny-side up in ~20 g oil, oil removed', short: 'Sunny-side up', dd: 'Sunny-side, drained · +20–50', lo: 20, hi: 50 }] },
+    { id: 'sunny', label: 'Sunny-side up in ~20 g oil, oil removed', short: 'Sunny-side up', dd: 'Sunny-side · +20–50', lo: 20, hi: 50 }] },
   mayo: { q: 'How much mayonnaise?', note: 'Heinz Incredibly Light: 199 kcal per 100 g, so 15 g (1 tbsp) is about 30 kcal.', re: /mayo|مايونيز/i, opts: [
     { dd: 'No mayo', id: 'none', label: 'No mayo', short: 'No mayo', tag: 'no extra', row: ['Light mayonnaise (Heinz)', '0 g'], lo: 0, hi: 0 },
-    { dd: '1 tsp (5 g) · ≈ 10 kcal', id: 'tsp', label: '1 tsp (5 g)', short: '1 tsp mayo', tag: '≈ 10 kcal', row: ['Light mayonnaise (Heinz)', '5 g'], lo: 10, hi: 10 },
-    { dd: '1 tbsp (15 g) · ≈ 30 kcal', id: 'tbsp', label: '1 tbsp (15 g) — usual', short: '1 tbsp mayo', tag: '≈ 30 kcal', row: ['Light mayonnaise (Heinz)', '15 g'], lo: 30, hi: 30 },
-    { dd: '2 tbsp (30 g) · ≈ 60 kcal', id: 'two', label: '2 tbsp (30 g)', short: '2 tbsp mayo', tag: '≈ 60 kcal', row: ['Light mayonnaise (Heinz)', '30 g'], lo: 60, hi: 60 }] },
+    { dd: '1 tsp (5 g) · 10', id: 'tsp', label: '1 tsp (5 g)', short: '1 tsp mayo', tag: '≈ 10 kcal', row: ['Light mayonnaise (Heinz)', '5 g'], lo: 10, hi: 10 },
+    { dd: '1 tbsp (15 g) · 30', id: 'tbsp', label: '1 tbsp (15 g) — usual', short: '1 tbsp mayo', tag: '≈ 30 kcal', row: ['Light mayonnaise (Heinz)', '15 g'], lo: 30, hi: 30 },
+    { dd: '2 tbsp (30 g) · 60', id: 'two', label: '2 tbsp (30 g)', short: '2 tbsp mayo', tag: '≈ 60 kcal', row: ['Light mayonnaise (Heinz)', '30 g'], lo: 60, hi: 60 }] },
   bread: { q: 'Which bread?', re: /bread|toast|خبز|توست/i, note: 'Meals assume about 160 kcal of bread; the choice adjusts from there.', opts: [
-    { dd: 'Arabic 60 g · ≈ 160–170', id: 'arabic', label: 'Arabic bread', tag: '60 g · ≈ 160–170 kcal', row: ['Arabic bread', '60 g'], lo: 0, hi: 10 },
-    { dd: 'Toast 2 slices · ≈ 130–160', id: 'toast', label: 'Toast', tag: '2 slices · ≈ 130–160 kcal', row: ['Toast', '2 slices'], lo: -30, hi: 0 }] }
+    { dd: 'Arabic bread · 160–170', id: 'arabic', label: 'Arabic bread', tag: '60 g · ≈ 160–170 kcal', row: ['Arabic bread', '60 g'], lo: 0, hi: 10 },
+    { dd: 'Toast · 130–160', id: 'toast', label: 'Toast', tag: '2 slices · ≈ 130–160 kcal', row: ['Toast', '2 slices'], lo: -30, hi: 0 }] }
 };
 const KINDS = ['eggs', 'bread', 'mayo'];
 const ckey = (i, k) => k === 'eggs' ? i.id : i.id + '|' + k;
@@ -338,8 +338,9 @@ const lrow = (r, n) => {
   return `<li class="lr"><span class="ll" dir="auto">${esc(r[0])}</span><div class="lc">${can ? `<button type="button" data-ls="-1" data-n="${n}" aria-label="Less ${esc(r[0])}">−</button>` : ''}<input value="${esc(r[1])}" data-li="${n}" dir="auto" aria-label="Amount of ${esc(r[0])}" autocomplete="off">${can ? `<button type="button" data-ls="1" data-n="${n}" aria-label="More ${esc(r[0])}">+</button>` : ''}</div></li>`;
 };
 const SHORTQ = { eggs: 'Eggs', bread: 'Bread', mayo: 'Mayo' };
-const optText = o => o.dd || `${o.short || o.label} · ${o.hi ? `+${rng(o.lo, o.hi)} kcal` : 'no extra'}`;
-const choiceSelects = (kinds, curOf, attr) => kinds.length ? `<div class="chs">${kinds.map(k => `<label class="chsel"><span>${SHORTQ[k]}</span><select ${attr}="${k}" aria-label="${CHOICES[k].q}">${CHOICES[k].opts.map(o => `<option value="${o.id}"${o.id === curOf(k) ? ' selected' : ''}>${optText(o)}</option>`).join('')}</select></label>`).join('')}</div>` : '';
+const optParts = o => { const p = (o.dd || `${o.short || o.label} · ${o.hi ? `+${rng(o.lo, o.hi)}` : 'no extra'}`).split(' · '); return [p[0], (p[1] || '').replace(/ kcal$/, '')]; };
+const optText = o => optParts(o)[0];
+const choiceSelects = (kinds, curOf, attr) => kinds.length ? `<div class="chs">${kinds.map(k => { const cur = optOf(k, curOf(k)), kc = optParts(cur)[1]; return `<label class="chsel"><span>${SHORTQ[k]}</span><select ${attr}="${k}" aria-label="${CHOICES[k].q}">${CHOICES[k].opts.map(o => `<option value="${o.id}"${o.id === cur.id ? ' selected' : ''}>${optText(o)}</option>`).join('')}</select><em class="chk-kc">${kc === 'no extra' ? 'no extra' : `${kc} kcal`}</em></label>`; }).join('')}</div>` : '';
 const lChoices = () => choiceSelects(kindsOf(L.item), k => L.choices[k], 'data-lchs');
 function openLog(itemId, slot, k, entry) {
   const i = byId(itemId);
@@ -653,6 +654,7 @@ document.addEventListener('change', async e => {
   const t = e.target;
   if (t.dataset && t.dataset.lchs && L) {
     const k = t.dataset.lchs; L.choices[k] = t.value;
+    const tag = t.parentElement.querySelector('.chk-kc'); if (tag) { const kc = optParts(optOf(k, t.value))[1]; tag.textContent = kc === 'no extra' ? 'no extra' : `${kc} kcal`; }
     if (CHOICES[k].re) { const o = optOf(k, t.value), idx = rowIdx(L.rows, k); if (idx > -1) L.rows[idx] = [...o.row]; else L.rows.push([...o.row]); L.ref = rowsFor(L.item, L.choices); lUpdate('rows'); }
     else lUpdate();
     return;
