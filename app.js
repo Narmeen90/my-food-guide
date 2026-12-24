@@ -373,12 +373,12 @@ function lSave() {
 
 /* ---------- Calories from ingredient amounts (approximate) ---------- */
 const NUTR = [
+  [/makdous|maqdous|مكدوس/, { count: 100, piece: 100 }],
   [/peanut|فول سوداني/, { g: 6, tbsp: 95, tsp: 32 }],
   [/olive oil|oil|زيت/, { g: 9, tbsp: 120, tsp: 40, ml: 8 }],
   [/ghee|butter|سمن|زبدة/, { g: 9, tbsp: 115, tsp: 38 }],
   [/pesto|بيستو/, { g: 3.66, tbsp: 55, tsp: 18 }], // her jar: 366 kcal / 100 g
   [/soup|شوربة/, { count: 290, bowl: 290 }],
-  [/makdous|maqdous|مكدوس/, { count: 100, piece: 100 }],
   [/lasagn|لازانيا/, { g: 1.9 }],
   [/hummus|حمص/, { g: 1.7, tbsp: 27 }],
   [/labneh|لبنة/, { g: 1.7, tbsp: 50 }],
